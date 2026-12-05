@@ -1,5 +1,5 @@
--- FieWin Real Engine D1 Schema
--- Apply: npx wrangler d1 execute fiewin-db --file=./schema.sql --remote
+-- FieWin Real Engine D1 Schema (Cloudflare D1)
+-- Apply: npx wrangler d1 execute fiewin-new-db --file=./schema.sql --remote
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,

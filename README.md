@@ -1,11 +1,12 @@
-# FieWin New Cloudflare App
+# FieWin Fixed Package (Cloudflare Workers + D1 + Static Assets)
 
-Separate FieWin deployment package. It uses the dedicated Cloudflare D1 database `fiewin-new-db`. It does not modify Teer Online or any existing FieWin deployment.
+Structure:
+- worker/src/index.js
+- worker/schema.sql
+- worker/wrangler.toml
+- public/index.html
+- public/admin.html
 
-## Deploy
-1. Install Wrangler and run `wrangler login`.
-2. From `worker/`, run `wrangler secret put ADMIN_PIN` and enter a new private admin PIN (do not put it in this file).
-3. Run `wrangler deploy`.
-4. Open the Worker URL; `/` serves the player app and `/admin.html` serves the admin panel.
-
-The D1 database and schema have already been prepared in the connected Cloudflare account.
+Note:
+- When deploying via GitHub connected to Cloudflare Workers, set Root directory to `worker` if `wrangler.toml` is inside `worker/` (so `main = "src/index.js"` resolves to `worker/src/index.js` and `directory = "../public"` resolves to `public/`).
+- Set `ADMIN_PIN` in Cloudflare Worker Variables & Secrets and bind D1 `DB` to `fiewin-new-db`.

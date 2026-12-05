@@ -1,4 +1,4 @@
-// FieWin Real Server-Side Game Engine (Cloudflare Workers + D1)
+// FieWin Real Server-Side Game Engine (Cloudflare Workers + D1 + Static Assets)
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -332,8 +332,6 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // Serve the bundled frontend from Cloudflare Workers Static Assets.
-    // API requests continue through the authenticated Worker handlers below.
     if (!path.startsWith("/api/") && env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
