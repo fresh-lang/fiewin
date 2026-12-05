@@ -1,0 +1,13 @@
+FieWin Cloudflare deployment
+
+1. Extract this ZIP on a computer with Node.js installed.
+2. Open a terminal in the extracted folder, then run:
+   cd worker
+   npx wrangler login
+   npx wrangler secret put ADMIN_PIN
+   (enter a NEW private admin PIN when prompted)
+   npx wrangler deploy
+3. The command prints the live workers.dev URL.
+
+The Worker uses the separate D1 database fiewin-new-db configured in worker/wrangler.toml.
+Do not deploy this package into your Teer Online project or any old FieWin project.

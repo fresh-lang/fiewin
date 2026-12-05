@@ -1,0 +1,22 @@
+name = "fiewin-new"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "../public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[vars]
+UPI_ID = "merchant@okaxis"
+MIN_DEPOSIT = "100"
+MIN_WITHDRAW = "200"
+REFERRAL_DEPOSIT_BONUS_PCT = "5"
+REFERRAL_BET_COMMISSION_PCT = "1"
+SIGNUP_BONUS = "10"
+WAGER_MULTIPLIER = "1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fiewin-new-db"
+database_id = "094f4dac-4041-4e89-9e64-4206a6eebe01"
