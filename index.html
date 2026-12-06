@@ -230,6 +230,15 @@
     .home-hero{background:radial-gradient(circle at 90% 0%,rgba(242,196,92,.14),transparent 45%),linear-gradient(135deg,#21180d,#090909 70%)!important}
     button:focus-visible,a:focus-visible{outline:2px solid #f2c45c;outline-offset:3px}
     .service-modal-copy{line-height:1.55;color:#ddd;font-size:13px;margin-top:8px}
+
+    /* Services: reliable tap targets and readable black/gold styling */
+    .service-tile{width:100%;min-height:58px;padding:15px 13px!important;text-align:left!important;display:flex;align-items:center;gap:9px;color:#fff!important;font-size:13px;font-weight:800;line-height:1.35;background:linear-gradient(145deg,#181818,#080808)!important;border:1px solid rgba(242,196,92,.32)!important;border-radius:14px;cursor:pointer;appearance:none;-webkit-appearance:none;}
+    .service-tile:hover,.service-tile:focus-visible{border-color:#f2c45c!important;color:#ffe49a!important;box-shadow:0 0 0 2px rgba(242,196,92,.12),0 8px 20px rgba(0,0,0,.35)!important;outline:none}
+    .service-tile:active{transform:scale(.98)}
+    #serviceModal .modal{background:linear-gradient(145deg,#171717,#080808)!important;color:#fff!important;border:1px solid rgba(242,196,92,.38)!important}
+    #serviceTitle{color:#f2c45c!important}
+    #serviceBody{color:#f1f1f1!important}
+    #serviceActions{display:flex;gap:9px;flex-wrap:wrap}
   </style>
 </head>
 <body>
@@ -466,17 +475,17 @@
       </div>
       <div class="section-title mt-3"><span>Services</span></div>
       <div class="home-grid">
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Notifications')">🔔 Notification</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Gifts')">🎁 Gifts</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Top-up Coupons')">🎟️ My Top-Up Coupons</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Game Statistics')">📊 Game statistics</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Language')">🌐 Language (English)</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Settings')">⚙️ Settings</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Feedback')">💬 Feedback</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Announcements')">📢 Announcement</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Customer Service')">🎧 Customer Service</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Beginner Guide')">📘 Beginner's Guide</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('About FieWin')">ℹ️ About us</button>
+        <button type="button" class="card service-tile" onclick="openService('Notifications')">🔔 Notification</button>
+        <button type="button" class="card service-tile" onclick="openService('Gifts')">🎁 Gifts</button>
+        <button type="button" class="card service-tile" onclick="openService('Top-up Coupons')">🎟️ My Top-Up Coupons</button>
+        <button type="button" class="card service-tile" onclick="openService('Game Statistics')">📊 Game statistics</button>
+        <button type="button" class="card service-tile" onclick="openService('Language')">🌐 Language (English)</button>
+        <button type="button" class="card service-tile" onclick="openService('Settings')">⚙️ Settings</button>
+        <button type="button" class="card service-tile" onclick="openService('Feedback')">💬 Feedback</button>
+        <button type="button" class="card service-tile" onclick="openService('Announcements')">📢 Announcement</button>
+        <button type="button" class="card service-tile" onclick="openService('Customer Service')">🎧 Customer Service</button>
+        <button type="button" class="card service-tile" onclick="openService('Beginner Guide')">📘 Beginner's Guide</button>
+        <button type="button" class="card service-tile" onclick="openService('About FieWin')">ℹ️ About us</button>
       </div>
       <button class="btn btn-red mt-3" id="profileLoginBtn" style="width:100%;" onclick="openAuthModal('login')">Login / Join</button>
       <button class="btn btn-ghost mt-3" id="logoutBtn" style="width:100%;display:none;" onclick="logoutUser()">Log Out</button>
@@ -490,6 +499,17 @@
     <button class="nav-btn" data-tab="cards" onclick="switchTab('cards')"><span>🃏</span>Cards</button>
     <button class="nav-btn" data-tab="wallet" onclick="switchTab('wallet')"><span>💳</span>Wallet</button>
     <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')"><span>👤</span>Profile</button>
+  </div>
+
+  <div class="modal-backdrop" id="serviceModal" role="dialog" aria-modal="true" aria-labelledby="serviceTitle">
+    <div class="modal">
+      <div class="section-title">
+        <span id="serviceTitle">Service</span>
+        <button type="button" class="btn btn-ghost" style="padding:5px 10px;" onclick="closeModal('serviceModal')">Close ✕</button>
+      </div>
+      <div id="serviceBody" class="service-modal-copy"></div>
+      <div id="serviceActions" class="row mt-3"></div>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="authModal">
@@ -792,6 +812,14 @@
         const b=document.createElement("button");b.className="btn btn-gold";b.textContent="Open Promotions";b.onclick=()=>{closeModal("serviceModal");switchTab("promo");};actions.appendChild(b);
       } else if(name==="Game Statistics"){
         const b=document.createElement("button");b.className="btn btn-gold";b.textContent="View Game History";b.onclick=()=>{closeModal("serviceModal");switchTab("profile");showProfileHistory("game");};actions.appendChild(b);
+      } else if(name==="Settings"){
+        const b=document.createElement("button");b.className="btn btn-ghost";b.textContent="Open My Profile";b.onclick=()=>{closeModal("serviceModal");switchTab("profile");};actions.appendChild(b);
+        if(token&&user){const out=document.createElement("button");out.className="btn btn-red";out.textContent="Log Out";out.onclick=()=>{closeModal("serviceModal");logoutUser();};actions.appendChild(out);}
+      } else if(name==="Beginner Guide"){
+        const b=document.createElement("button");b.className="btn btn-gold";b.textContent="Open Parity";b.onclick=()=>{closeModal("serviceModal");switchTab("wingo");};actions.appendChild(b);
+      } else if(name==="Feedback"){
+        const b=document.createElement("button");b.className="btn btn-gold";b.textContent="Copy feedback template";
+        b.onclick=async()=>{const msg="FieWin feedback\\nIssue: \\nMobile number (last 4 digits only): ";try{await navigator.clipboard.writeText(msg);toast("Feedback template copied");}catch(e){body.textContent+="\\n\\nPlease write your issue and contact the official operator. Never share password or OTP.";}};actions.appendChild(b);
       }
       openModal("serviceModal");
     }
