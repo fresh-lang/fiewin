@@ -239,6 +239,20 @@
     #serviceTitle{color:#f2c45c!important}
     #serviceBody{color:#f1f1f1!important}
     #serviceActions{display:flex;gap:9px;flex-wrap:wrap}
+
+    .vip-modal .modal{max-width:560px;background:linear-gradient(145deg,#171717,#080808)!important;color:#fff;border:1px solid rgba(242,196,92,.4)!important}
+    .vip-hero{padding:18px;border-radius:16px;background:linear-gradient(120deg,#3b2108,#17120a 60%,#292018);border:1px solid #8b6429}
+    .vip-level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+    .vip-level{padding:12px;border-radius:12px;background:#151515;border:1px solid #51401f;text-align:left;color:#fff}
+    .vip-level.current{border-color:#f2c45c;box-shadow:inset 0 0 0 1px #f2c45c}
+    .vip-level strong{display:block;color:#f2c45c;font-size:15px}
+    .vip-level small{display:block;color:#ddd;margin-top:5px}
+    .vip-progress{height:9px;background:#39332a;border-radius:20px;overflow:hidden;margin-top:10px}
+    .vip-progress>span{display:block;height:100%;background:linear-gradient(90deg,#c18b32,#ffe39a);width:0}
+    .vip-tabs{display:flex;gap:8px;margin:12px 0}
+    .vip-tabs button{flex:1}
+    .vip-note{font-size:12px;color:#d6d0c4;line-height:1.5}
+
   </style>
 </head>
 <body>
@@ -509,6 +523,23 @@
       </div>
       <div id="serviceBody" class="service-modal-copy"></div>
       <div id="serviceActions" class="row mt-3"></div>
+    </div>
+  </div>
+
+
+  <div class="modal-backdrop vip-modal" id="vipModal" role="dialog" aria-modal="true" aria-labelledby="vipTitle">
+    <div class="modal">
+      <div class="section-title"><span id="vipTitle">VIP PRIVILEGES</span><button class="btn btn-ghost" style="padding:5px 10px" onclick="closeModal('vipModal')">Close ✕</button></div>
+      <div class="vip-hero">
+        <div class="row" style="justify-content:space-between;align-items:center"><div><div class="muted">CURRENT LEVEL</div><strong id="vipCurrent" style="font-size:26px;color:#f2c45c">VIP 0</strong></div><div style="text-align:right"><div class="muted">MY EXPERIENCE</div><strong id="vipExp" style="font-size:22px">0 EXP</strong></div></div>
+        <div class="row mt-3" style="justify-content:space-between"><span class="vip-note" id="vipNextLabel">0 / 3,000 EXP</span><strong id="vipNextText" style="color:#f2c45c">3,000 EXP to VIP1</strong></div>
+        <div class="vip-progress"><span id="vipProgress"></span></div>
+        <div class="vip-note mt-2">Bet ₹1 = 1 EXP. Experience will be based on eligible settled bets.</div>
+      </div>
+      <div class="vip-tabs"><button class="btn btn-gold" id="vipLevelsTab" onclick="showVipSection('levels')">VIP Levels</button><button class="btn btn-ghost" id="vipRulesTab" onclick="showVipSection('rules')">Rules</button><button class="btn btn-ghost" id="vipHistoryTab" onclick="showVipSection('history')">History</button></div>
+      <div id="vipLevelsSection"><div class="vip-note">EXP required to reach each level</div><div class="vip-level-grid" id="vipLevelGrid"></div></div>
+      <div id="vipRulesSection" style="display:none" class="vip-note">• Bet ₹1 = 1 EXP.<br>• VIP level is determined by cumulative eligible EXP.<br>• VIP rewards, monthly rewards and rebates are not enabled in this version.<br>• VIP EXP tracking and reward settlement must be connected to verified server-side bet records before rewards can be credited.<br>• Never pay anyone to unlock a VIP level.</div>
+      <div id="vipHistorySection" style="display:none" class="vip-note">VIP reward history is not available yet. No VIP reward has been credited through this screen.</div>
     </div>
   </div>
 
@@ -786,11 +817,35 @@
       panel.style.display = "block";
       loadWallet();
     }
+
+    const VIP_THRESHOLDS=[3000,30000,300000,3000000,30000000,300000000,3000000000,30000000000,300000000000,3000000000000];
+    function showVipSection(section){
+      ["levels","rules","history"].forEach(k=>{
+        document.getElementById("vip"+k[0].toUpperCase()+k.slice(1)+"Section").style.display=k===section?"block":"none";
+        const b=document.getElementById("vip"+k[0].toUpperCase()+k.slice(1)+"Tab");
+        b.className="btn "+(k===section?"btn-gold":"btn-ghost");
+      });
+    }
+    function openVip(){
+      if(!(token&&user)){openAuthModal("login");return;}
+      const exp=Math.max(0,Number(user.vip_exp||0));
+      let level=0; for(let i=0;i<VIP_THRESHOLDS.length;i++){if(exp>=VIP_THRESHOLDS[i])level=i+1;else break;}
+      const next=VIP_THRESHOLDS[level]||null, previous=level?VIP_THRESHOLDS[level-1]:0;
+      document.getElementById("vipCurrent").textContent="VIP "+level;
+      document.getElementById("vipExp").textContent=exp.toLocaleString("en-IN")+" EXP";
+      document.getElementById("vipNextLabel").textContent=next?exp.toLocaleString("en-IN")+" / "+next.toLocaleString("en-IN")+" EXP":"Maximum VIP level reached";
+      document.getElementById("vipNextText").textContent=next?(next-exp).toLocaleString("en-IN")+" EXP to VIP"+(level+1):"VIP10 achieved";
+      document.getElementById("vipProgress").style.width=next?Math.min(100,Math.max(0,(exp-previous)/(next-previous)*100))+"%":"100%";
+      document.getElementById("vipLevelGrid").innerHTML=VIP_THRESHOLDS.map((n,i)=>'<div class="vip-level '+(level===i+1?'current':'')+'"><strong>VIP '+(i+1)+'</strong><small>'+n.toLocaleString("en-IN")+' EXP required</small></div>').join("");
+      showVipSection("levels");document.getElementById("vipModal").classList.add("open");
+    }
+
     function openService(name) {
+      if(name==="VIP"){closeModal("serviceModal");openVip();return;}
       const title=document.getElementById("serviceTitle"),body=document.getElementById("serviceBody"),actions=document.getElementById("serviceActions");
       title.textContent=name; actions.innerHTML="";
       const content={
-        "VIP":"VIP benefits are not active yet. Your current account level is VIP 0. No VIP upgrade or reward will be charged.",
+        "VIP":"Open your VIP level and experience.",
         "Notifications":"Allow browser notifications to receive supported FieWin updates on this device.",
         "Gifts":"Daily check-in and available promotion rewards are in the Promotions section.",
         "Top-up Coupons":"There are no top-up coupons available in your account right now.",
