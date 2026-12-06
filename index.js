@@ -340,10 +340,6 @@ async function ensureAndSettleWingo(env, mode = "1M") {
   for (const r of (expired.results || [])) {
     let winNum = r.manual_number !== null && r.manual_number !== undefined ? Number(r.manual_number) : null;
     if (winNum === null) {
-      const betsRes = await env.DB.prepare(
-        `SELECT bet_type, bet_value, amount FROM wingo_bets WHERE round_id = ? AND status = 'PENDING'`
-      ).bind(r.id).all();
-      const bets = betsRes.results || [];
       winNum = secureRandomInt(10);
     }
 
