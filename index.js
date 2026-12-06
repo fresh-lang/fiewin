@@ -1711,7 +1711,7 @@ export default {
           const now = Date.now();
           if (st === "SUCCESS" || st === "PAID") {
             await finalizeDepositSuccess(env, dep, utrVal, now);
-          } else if (st === "FAILED" || st === "REJECTED" || st === "CANCELLED" || st === "EXPIRED") {
+          } else if (st === "FAILED" || st === "FAILURE" || st === "REJECTED" || st === "CANCELLED" || st === "EXPIRED") {
             await env.DB.prepare(`UPDATE deposits SET status = ?, reviewed_at = ? WHERE id = ? AND credited = 0`).bind(st, now, dep.id).run();
           } else {
             await env.DB.prepare(`UPDATE deposits SET status = 'PENDING', reviewed_at = ? WHERE id = ? AND credited = 0`).bind(now, dep.id).run();
