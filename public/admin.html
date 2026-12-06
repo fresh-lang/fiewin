@@ -1,107 +1,49 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FieWin — Admin & Rupayex Monitor</title>
-  <style>
-    body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; }
-    .box { max-width: 720px; margin: 0 auto; }
-    .card { background: #121929; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 14px; margin-top: 14px; }
-    input, select, button { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); font-weight: 700; }
-    input, select { background: #192238; color: #fff; }
-    button { cursor: pointer; background: #38bdf8; color: #06101d; border: none; }
-    .btn-g { background: #10b981; color: #fff; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
-    .muted { color: #94a3b8; font-size: 12px; }
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FieWin Admin Console</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0a0e;--panel:#19151b;--panel2:#241c20;--gold:#f5c451;--red:#e84b58;--muted:#b8b2a6;--line:rgba(245,196,81,.2)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 5% 0%,#3a1d25 0,transparent 32%),linear-gradient(160deg,#09090d,#171017 65%,#09090d);color:#fffaf0;font:14px system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:23px;font-weight:950;color:var(--gold);letter-spacing:1px}.muted{color:var(--muted);font-size:12px}.card{background:linear-gradient(145deg,#241c20,#151319);border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:13px;box-shadow:0 10px 28px #0005}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{max-width:100%}input,select{background:#17141b;color:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;min-width:0}input{flex:1}button,.linkbtn{border:0;border-radius:10px;padding:10px 13px;background:linear-gradient(135deg,#ffe18a,#d49b2e);color:#211708;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block}button.secondary{background:#33272a;color:#fff5df;border:1px solid var(--line)}button.danger{background:linear-gradient(135deg,#ff687a,#c62f49);color:white}button:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{background:#211b22;border:1px solid var(--line);border-radius:13px;padding:13px}.stat b{display:block;color:var(--gold);font-size:22px;margin-top:4px}.section-title{font-size:16px;font-weight:900;margin-bottom:10px}.item{padding:11px 0;border-bottom:1px solid #ffffff12;display:flex;justify-content:space-between;gap:12px;align-items:center}.item:last-child{border:0}.item-main{min-width:0;overflow-wrap:anywhere}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;color:var(--gold);font-size:11px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}.empty{color:var(--muted);padding:10px 0}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.formgrid input,.formgrid select{width:100%}.positive{color:#43d69a}.negative{color:#ff7583}#loginCard{max-width:520px;margin:28px auto}.foot{padding:18px;text-align:center;color:var(--muted);font-size:11px}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.wrap{padding:11px}.item{align-items:flex-start}.item button{white-space:nowrap}}
+</style>
 </head>
-<body>
-  <div class="box">
-    <div class="row" style="justify-content:space-between;">
-      <h2>FieWin Admin &amp; Rupayex</h2>
-      <a href="index.html" style="color:#38bdf8;font-size:13px;">Back to FieWin</a>
-    </div>
-    <div class="card row">
-      <input type="password" id="adminPin" placeholder="Enter Admin PIN" />
-      <button onclick="loadAdmin()">Unlock &amp; Refresh</button>
-      <span class="muted">Rupayex Wallet: <strong id="gwBal" style="color:#34d399;">--</strong></span>
-    </div>
-    <div class="card">
-      <h3>Parity Manual Result Override</h3>
-      <div class="muted" style="margin-top:4px;">1M Period: <strong id="p1m">--</strong> | 3M Period: <strong id="p3m">--</strong></div>
-      <div class="row" style="margin-top:10px;">
-        <select id="overrideMode">
-          <option value="1M">Fast Parity 1 Min</option>
-          <option value="3M">Parity 3 Min</option>
-        </select>
-        <input type="number" id="manualNum" min="0" max="9" placeholder="0-9 (blank = auto)" style="width:180px;" />
-        <button class="btn-g" onclick="setManualResult()">Set Result</button>
-      </div>
-    </div>
-    <div class="card"><h3>Pending Rupayex Deposits</h3><div id="depBox"><div class="muted">Locked</div></div></div>
-    <div class="card"><h3>Active Rupayex Payouts</h3><div id="wdBox"><div class="muted">Locked</div></div></div>
-    <div class="card"><h3>Users</h3><div id="usrBox"><div class="muted">Locked</div></div></div>
-  </div>
-  <script>
-    const API_BASE = window.API_BASE || "";
-    function pin() { return document.getElementById("adminPin").value.trim(); }
-    async function adminReq(path, body = null) {
-      const res = await fetch(`${API_BASE}${path}`, {
-        method: body ? "POST" : "GET",
-        headers: { "Content-Type": "application/json", "X-Admin-Pin": pin() },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.error || "Error");
-      return d;
-    }
-    async function loadAdmin() {
-      try {
-        const d = await adminReq("/api/admin/dashboard");
-        document.getElementById("p1m").textContent = d.round1M?.period_id || "--";
-        document.getElementById("p3m").textContent = d.round3M?.period_id || "--";
-        document.getElementById("gwBal").textContent = d.gatewayBalance !== null && d.gatewayBalance !== undefined ? `₹${Number(d.gatewayBalance).toFixed(2)}` : "N/A";
-
-        document.getElementById("depBox").innerHTML = d.pendingDeposits.length
-          ? d.pendingDeposits.map(x => `
-            <div class="item">
-              <div><strong>₹${x.amount}</strong> • Order: <code>${x.gateway_order_id || x.id}</code><div class="muted">${x.name} (${x.phone})</div></div>
-              <button class="btn-g" onclick="syncDep('${x.gateway_order_id}')">Sync Status</button>
-            </div>`).join("")
-          : `<div class="muted">No pending deposits</div>`;
-
-        document.getElementById("wdBox").innerHTML = d.pendingWithdrawals.length
-          ? d.pendingWithdrawals.map(x => `
-            <div class="item">
-              <div><strong>₹${x.amount}</strong> (${x.method}) • Payout: <code>${x.gateway_payout_id || x.id}</code> • Status: <strong>${x.status}</strong><div class="muted">${x.name} (${x.phone})</div></div>
-              <button onclick="syncWd('${x.gateway_payout_id}')">Sync Payout</button>
-            </div>`).join("")
-          : `<div class="muted">No active payouts</div>`;
-
-        document.getElementById("usrBox").innerHTML = d.users.map(u => `
-          <div class="item"><span>${u.name} (${u.phone}) • Code: ${u.invite_code} • Turnover Left: ₹${Number(u.wager_required || 0).toFixed(0)}</span><strong>₹${Number(u.wallet_balance).toFixed(2)}</strong></div>
-        `).join("");
-      } catch (e) { alert(e.message); }
-    }
-    async function syncDep(order_id) {
-      const r = await adminReq("/api/admin/deposit/sync", { order_id });
-      alert(`Order status: ${r.status}`);
-      loadAdmin();
-    }
-    async function syncWd(payout_id) {
-      const r = await adminReq("/api/admin/withdraw/sync", { payout_id });
-      alert(`Payout status: ${r.status}`);
-      loadAdmin();
-    }
-    async function setManualResult() {
-      const mode = document.getElementById("overrideMode").value;
-      const raw = document.getElementById("manualNum").value.trim();
-      const number = raw === "" ? null : Number(raw);
-      await adminReq("/api/admin/round/set-result", { mode, number });
-      alert(`${mode} round override updated!`);
-    }
-  </script>
-</body>
-</html>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">FieWin <span class="pill">ADMIN</span></div><div class="muted">Management console · secure PIN session</div></div><a class="linkbtn" href="index.html">Open FieWin</a></header>
+<section id="loginCard" class="card"><div class="section-title">Admin Login</div><div class="row"><input id="adminPin" type="password" placeholder="Enter Admin PIN" autocomplete="current-password"><button onclick="unlock()">Unlock Admin</button></div><div class="muted" style="margin-top:9px">PIN is used for this page session only and is not saved in browser storage.</div></section>
+<div id="console" class="hidden">
+<section class="card"><div class="row" style="justify-content:space-between"><div><div class="section-title">Dashboard Overview</div><div class="muted" id="lastRefresh">Not refreshed</div></div><div class="row"><button class="secondary" onclick="loadAdmin()">Refresh</button><button class="danger" onclick="lockAdmin()">Lock</button></div></div>
+<div class="grid" style="margin-top:12px"><div class="stat"><div class="muted">Registered users</div><b id="statUsers">—</b></div><div class="stat"><div class="muted">Pending deposits</div><b id="statDeposits">—</b></div><div class="stat"><div class="muted">Active payouts</div><b id="statPayouts">—</b></div><div class="stat"><div class="muted">Rupayex balance</div><b id="gwBal">—</b></div></div></section>
+<section class="card"><div class="section-title">Parity Round Control</div><div class="muted">1M period: <b id="p1m">—</b> · 3M period: <b id="p3m">—</b></div><div class="row" style="margin-top:10px"><select id="overrideMode"><option value="1M">Fast Parity · 1 Min</option><option value="3M">Parity · 3 Min</option></select><input id="manualNum" type="number" min="0" max="9" placeholder="Result 0–9 (blank = auto)" style="max-width:230px"><button onclick="setManualResult()">Save round result</button></div><div class="muted" style="margin-top:7px">Manual result override changes the active round. Use only for verified corrections.</div></section>
+<div class="split">
+<section class="card"><div class="section-title">Pending Deposits</div><div id="depBox" class="empty">Loading…</div></section>
+<section class="card"><div class="section-title">Active Withdrawals</div><div id="wdBox" class="empty">Loading…</div></section>
+</div>
+<section class="card"><div class="section-title">User Management</div><div class="row"><input id="userQuery" placeholder="Search mobile, name or invite code" onkeydown="if(event.key==='Enter')searchUsers()"><button onclick="searchUsers()">Search</button><button class="secondary" onclick="searchUsers(true)">Show latest</button></div><div id="usrBox" class="empty">Search users to manage accounts.</div></section>
+<section id="userDetail" class="card hidden"><div class="row" style="justify-content:space-between"><div class="section-title">User Account</div><button class="secondary" onclick="closeUser()">Close</button></div><div id="userInfo"></div><div class="section-title" style="margin-top:18px">Wallet adjustment</div><div class="formgrid"><select id="adjustDirection"><option value="ADD">Add balance</option><option value="DEDUCT">Deduct balance</option></select><input id="adjustAmount" type="number" min="0.01" step="0.01" placeholder="Amount ₹"><input id="adjustReason" placeholder="Reason (required)" style="grid-column:1/-1"></div><button style="margin-top:9px" onclick="adjustWallet()">Review & confirm adjustment</button><div class="muted" style="margin-top:7px">Every adjustment is recorded in the user's ledger. Deduction above current balance is blocked.</div><div class="section-title" style="margin-top:18px">Wallet ledger · latest 100</div><div id="ledgerBox" class="empty">Select a user.</div></section>
+</div><div class="foot">FieWin Admin · Never share your Admin PIN. Payment and payout statuses should be verified with the gateway.</div>
+</main>
+<script>
+const API_BASE=window.API_BASE||"";let adminUnlocked=false,selectedUser=null;
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function pin(){return $("adminPin").value.trim();}
+async function adminReq(path,body=null){const res=await fetch(API_BASE+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json","X-Admin-Pin":pin()},body:body?JSON.stringify(body):undefined});let d={};try{d=await res.json()}catch{}if(!res.ok)throw new Error(d.error||"Request failed");return d;}
+async function unlock(){try{await adminReq("/api/admin/dashboard");adminUnlocked=true;$("loginCard").classList.add("hidden");$("console").classList.remove("hidden");await loadAdmin();}catch(e){alert(e.message);}}
+function lockAdmin(){adminUnlocked=false;$("adminPin").value="";$("console").classList.add("hidden");$("loginCard").classList.remove("hidden");closeUser();}
+async function loadAdmin(){if(!adminUnlocked)return;try{const d=await adminReq("/api/admin/dashboard");$("p1m").textContent=d.round1M?.period_id||"—";$("p3m").textContent=d.round3M?.period_id||"—";$("gwBal").textContent=d.gatewayBalance==null?"N/A":"₹"+Number(d.gatewayBalance).toFixed(2);$("statUsers").textContent=d.users?.length===50?"50+":" "+(d.users?.length||0);$("statDeposits").textContent=d.pendingDeposits?.length||0;$("statPayouts").textContent=d.pendingWithdrawals?.length||0;$("lastRefresh").textContent="Last refreshed: "+new Date().toLocaleString();
+$("depBox").innerHTML=d.pendingDeposits.length?d.pendingDeposits.map(x=>'<div class="item"><div class="item-main"><b>₹'+esc(x.amount)+'</b> · '+esc(x.gateway_order_id||x.id)+'<div class="muted">'+esc(x.name)+' · '+esc(x.phone)+'</div></div><button onclick="syncDep(\''+esc(x.gateway_order_id||"")+'\')">Verify status</button></div>').join(""):'<div class="empty">No pending deposits</div>';
+$("wdBox").innerHTML=d.pendingWithdrawals.length?d.pendingWithdrawals.map(x=>'<div class="item"><div class="item-main"><b>₹'+esc(x.amount)+'</b> · '+esc(x.method)+' · '+esc(x.status)+'<div class="muted">'+esc(x.name)+' · '+esc(x.phone)+' · '+esc(x.gateway_payout_id||"")+'</div></div><button onclick="syncWd(\''+esc(x.gateway_payout_id||"")+'\')">Sync status</button></div>').join(""):'<div class="empty">No active payouts</div>';
+$("usrBox").innerHTML=d.users.map(userRow).join("")||'<div class="empty">No users yet</div>';
+}catch(e){alert(e.message);}}
+function userRow(u){return '<div class="item"><div class="item-main"><b>'+esc(u.name)+'</b> · '+esc(u.phone)+'<div class="muted">Invite: '+esc(u.invite_code)+' · Turnover: ₹'+Number(u.wager_required||0).toFixed(2)+'</div></div><div style="text-align:right"><b>₹'+Number(u.wallet_balance||0).toFixed(2)+'</b><div><button class="secondary" onclick="openUser(\''+esc(u.id)+'\')">Manage</button></div></div></div>';}
+async function searchUsers(latest=false){try{const q=latest?"":$("userQuery").value.trim();const d=await adminReq("/api/admin/users?q="+encodeURIComponent(q));$("usrBox").innerHTML=d.users.map(userRow).join("")||'<div class="empty">No matching users</div>';}catch(e){alert(e.message);}}
+async function openUser(id){try{const d=await adminReq("/api/admin/user/ledger?user_id="+encodeURIComponent(id));selectedUser=d.user;$("userDetail").classList.remove("hidden");$("userInfo").innerHTML='<div class="item"><div><b>'+esc(d.user.name)+'</b><div class="muted">'+esc(d.user.phone)+' · '+esc(d.user.invite_code)+'</div></div><b>₹'+Number(d.user.wallet_balance).toFixed(2)+'</b></div><div class="muted">Commission: ₹'+Number(d.user.commission_balance||0).toFixed(2)+' · Turnover remaining: ₹'+Number(d.user.wager_required||0).toFixed(2)+'</div>';$("ledgerBox").innerHTML=d.transactions.length?d.transactions.map(t=>'<div class="item"><div class="item-main"><b>'+esc(t.type)+'</b> · '+esc(t.game)+'<div class="muted">'+esc(t.meta||"")+' · '+new Date(Number(t.created_at)).toLocaleString()+'</div></div><div class="'+(Number(t.amount)>=0?"positive":"negative")+'"><b>'+(Number(t.amount)>=0?"+":"−")+'₹'+Math.abs(Number(t.amount)).toFixed(2)+'</b><div class="muted">Bal ₹'+Number(t.balance_after).toFixed(2)+'</div></div></div>').join(""):'<div class="empty">No transactions recorded</div>';$("userDetail").scrollIntoView({behavior:"smooth",block:"start"});}catch(e){alert(e.message);}}
+function closeUser(){selectedUser=null;$("userDetail").classList.add("hidden");}
+async function adjustWallet(){if(!selectedUser)return;const direction=$("adjustDirection").value,amount=Number($("adjustAmount").value),reason=$("adjustReason").value.trim();if(!Number.isFinite(amount)||amount<=0||!reason){alert("Valid amount aur reason zaroori hai.");return;}const action=direction==="ADD"?"ADD":"DEDUCT";if(!confirm(action+" ₹"+amount.toFixed(2)+" for "+selectedUser.name+" ("+selectedUser.phone+")? This will create a ledger entry."))return;try{const d=await adminReq("/api/admin/user/adjust",{user_id:selectedUser.id,direction,amount,reason});alert("Wallet updated. New balance: ₹"+Number(d.balance).toFixed(2));$("adjustAmount").value="";$("adjustReason").value="";await openUser(selectedUser.id);await searchUsers();}catch(e){alert(e.message);}}
+async function syncDep(order_id){if(!order_id)return alert("Gateway order ID missing");try{const r=await adminReq("/api/admin/deposit/sync",{order_id});alert("Deposit status: "+r.status);loadAdmin();}catch(e){alert(e.message);}}
+async function syncWd(payout_id){if(!payout_id)return alert("Payout ID missing");try{const r=await adminReq("/api/admin/withdraw/sync",{payout_id});alert("Payout status: "+r.status);loadAdmin();}catch(e){alert(e.message);}}
+async function setManualResult(){const mode=$("overrideMode").value,raw=$("manualNum").value.trim(),number=raw===""?null:Number(raw);if(number!==null&&(!Number.isInteger(number)||number<0||number>9))return alert("Result 0 se 9 ke beech hona chahiye");if(!confirm("Active "+mode+" round ka result override karna hai?"))return;try{const r=await adminReq("/api/admin/round/set-result",{mode,number});alert("Updated "+r.period_id);loadAdmin();}catch(e){alert(e.message);}}
+</script></body></html>
