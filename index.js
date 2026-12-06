@@ -580,7 +580,7 @@ export default {
     }
     if (request.method === "GET" && path === "/admin.html") {
       return new Response(ADMIN_HTML, {
-        headers: { "Content-Type": "text/html; charset=utf-8", ...CORS_HEADERS },
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Expires": "0", ...CORS_HEADERS },
       });
     }
     if (!path.startsWith("/api/") && env.ASSETS) {
