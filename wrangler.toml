@@ -1,4 +1,4 @@
-name = "fiewin-new"
+name = "fiewin"
 main = "index.js"
 compatibility_date = "2025-01-01"
 
@@ -9,7 +9,7 @@ run_worker_first = ["/api/*"]
 
 [vars]
 RUPAYEX_BASE_URL = "https://rupayex.net/api"
-APP_BASE_URL = "https://fiewin-new.your-subdomain.workers.dev"
+APP_BASE_URL = "https://fiewin.fiewin-app.workers.dev"
 MIN_DEPOSIT = "100"
 MIN_WITHDRAW = "200"
 REFERRAL_DEPOSIT_BONUS_PCT = "5"
