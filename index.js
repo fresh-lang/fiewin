@@ -13,13 +13,19 @@ function jsonRes(data, status = 200) {
   });
 }
 
-function uid(prefix = "id") {
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+function randomHex(bytes = 8) {
+  const data = new Uint8Array(bytes);
+  crypto.getRandomValues(data);
+  return Array.from(data, (b) => b.toString(16).padStart(2, "0")).join("");
 }
-
-function genInviteCode() {
-  return "FW" + Math.random().toString(36).slice(2, 8).toUpperCase();
+function secureRandomInt(max) {
+  if (!Number.isInteger(max) || max < 1 || max > 0x100000000) throw new Error("Invalid random range");
+  const range = 0x100000000, limit = Math.floor(range / max) * max, data = new Uint32Array(1);
+  do { crypto.getRandomValues(data); } while (data[0] >= limit);
+  return data[0] % max;
 }
+function uid(prefix = "id") { return `${prefix}_${Date.now().toString(36)}_${randomHex(8)}`; }
+function genInviteCode() { return "FW" + randomHex(4).toUpperCase(); }
 
 async function sha256(str) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
@@ -98,7 +104,7 @@ function createShuffledDeck() {
     }
   }
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = secureRandomInt(i + 1);
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck;
@@ -338,21 +344,7 @@ async function ensureAndSettleWingo(env, mode = "1M") {
         `SELECT bet_type, bet_value, amount FROM wingo_bets WHERE round_id = ? AND status = 'PENDING'`
       ).bind(r.id).all();
       const bets = betsRes.results || [];
-      let bestNum = Math.floor(Math.random() * 10);
-      let lowestLiability = Infinity;
-      for (let n = 0; n <= 9; n++) {
-        const col = getColourForNumber(n);
-        const sz = getSizeForNumber(n);
-        let liability = 0;
-        for (const b of bets) {
-          liability += calculateWingoPayout(b.bet_type, b.bet_value, Number(b.amount), n, col, sz);
-        }
-        if (liability < lowestLiability) {
-          lowestLiability = liability;
-          bestNum = n;
-        }
-      }
-      winNum = bestNum;
+      winNum = secureRandomInt(10);
     }
 
     const winCol = getColourForNumber(winNum);
@@ -679,7 +671,7 @@ export default {
         }
 
         const depId = uid("dep");
-        const orderId = "FW" + Date.now() + Math.floor(100 + Math.random() * 900);
+        const orderId = "FW" + Date.now() + 100 + secureRandomInt(900);
         const origin = url.origin;
         const redirectUrl = `${origin}/api/rupayex/callback?order_id=${encodeURIComponent(orderId)}`;
 
@@ -793,7 +785,7 @@ export default {
         }
 
         const wdId = uid("wd");
-        const payoutId = "PO" + Date.now() + Math.floor(100 + Math.random() * 900);
+        const payoutId = "PO" + Date.now() + 100 + secureRandomInt(900);
         const now = Date.now();
 
         let gwRes;
@@ -975,7 +967,7 @@ export default {
 
         if (game === "SLOTS") {
           const syms = ["7", "BAR", "DIAMOND", "CHERRY", "BELL", "LEMON"];
-          const reels = [0, 1, 2].map(() => syms[Math.floor(Math.random() * syms.length)]);
+          const reels = [0, 1, 2].map(() => syms[secureRandomInt(syms.length)]);
           if (reels[0] === reels[1] && reels[1] === reels[2]) {
             winAmount = reels[0] === "7" ? roundMoney(amount * 10) : roundMoney(amount * 4);
           } else if (reels[0] === reels[1] || reels[1] === reels[2] || reels[0] === reels[2]) {
