@@ -699,8 +699,8 @@ export default {
         const now = Date.now();
 
         await env.DB.prepare(
-          `INSERT INTO deposits (id, user_id, amount, gateway, gateway_order_id, status, credited, created_at)
-           VALUES (?, ?, ?, 'RUPAYEX', ?, 'PENDING', 0, ?)`
+          `INSERT INTO deposits (id, user_id, amount, utr, gateway, gateway_order_id, status, credited, created_at)
+           VALUES (?, ?, ?, '', 'RUPAYEX', ?, 'PENDING', 0, ?)`
         ).bind(depId, user.id, amount, orderId, now).run();
 
         return jsonRes({
