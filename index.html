@@ -69,7 +69,140 @@
     .list-item:last-child { border-bottom: none; }
     .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); font-size: 13px; font-weight: 600; z-index: 99; display: none; }
     .stat-box { background: var(--card-2); padding: 12px; border-radius: 12px; flex: 1; text-align: center; }
-    a.admin-link { color: var(--muted); font-size: 11px; text-decoration: none; }
+  
+    /* FieWin HD visual refresh — presentation only */
+    :root {
+      --bg:#070b18; --card:#111a30; --card-2:#192744; --text:#f8fbff; --muted:#a8b7d2;
+      --green:#12d995; --red:#ff4d6d; --violet:#b56cff; --gold:#ffd166; --accent:#42d9ff;
+      --big:#ff8a3d; --small:#438cff; --border:rgba(150,190,255,.17);
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 15% 0%,rgba(40,115,255,.22),transparent 38%),
+        radial-gradient(ellipse at 95% 25%,rgba(157,74,255,.16),transparent 34%),
+        linear-gradient(160deg,#060914 0%,#0a1226 55%,#080d1b 100%);
+      background-attachment:fixed;
+    }
+    .container{padding:14px 12px 22px}
+    .topbar,.card,.modal {
+      background:linear-gradient(145deg,rgba(23,37,67,.97),rgba(12,20,39,.98));
+      border:1px solid rgba(118,177,255,.2);
+      box-shadow:0 12px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.045);
+      backdrop-filter:blur(14px);
+    }
+    .topbar{border-radius:18px;padding:13px 15px}
+    .brand{font-size:21px;letter-spacing:1.2px;text-shadow:0 0 18px rgba(66,217,255,.48)}
+    .bal{background:linear-gradient(135deg,#0e4b42,#126c58);border:1px solid rgba(18,217,149,.35);color:#b8ffe7}
+    .btn{border-radius:12px;padding:10px 13px;box-shadow:0 5px 14px rgba(0,0,0,.2);transition:transform .16s,filter .16s}
+    .btn:hover,.colour-btn:hover,.size-btn:hover,.game-tile:hover,.num-btn:hover{filter:brightness(1.13);transform:translateY(-1px)}
+    .btn-green{background:linear-gradient(135deg,#0fc98a,#079b70)}
+    .btn-red{background:linear-gradient(135deg,#ff5b72,#d92e59)}
+    .btn-violet{background:linear-gradient(135deg,#c16bff,#803ce0)}
+    .btn-gold{background:linear-gradient(135deg,#ffe18a,#f2a928);color:#1b1720}
+    .btn-big{background:linear-gradient(135deg,#ff9a52,#e95b28)}
+    .btn-small{background:linear-gradient(135deg,#55a7ff,#315de0)}
+    .section-title{font-size:15px;letter-spacing:.2px}
+    .timer-banner{background:linear-gradient(120deg,#12244b,#263f82 58%,#452c82);border:1px solid rgba(116,168,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+    .countdown{font-size:29px;text-shadow:0 0 18px rgba(253,224,71,.45)}
+    .mode-pill{padding:10px;border-radius:12px}
+    .mode-pill.active{background:linear-gradient(135deg,#52e5ff,#3194ff);color:#061426;box-shadow:0 5px 18px rgba(66,217,255,.25)}
+    .colour-btn,.size-btn{border-radius:14px;padding:13px 7px;box-shadow:0 7px 18px rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.13)}
+    .num-btn{border-radius:12px;padding:13px 8px;background:linear-gradient(145deg,#26385e,#172541);border-color:rgba(139,183,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+    .chip{border-radius:10px;padding:8px 12px}
+    .chip.active{background:linear-gradient(135deg,#ffe18a,#f2a928);box-shadow:0 4px 14px rgba(255,209,102,.2)}
+    input,select{background:#101d36;border-color:rgba(130,177,255,.25);border-radius:12px}
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(66,217,255,.12)}
+    .game-tile{background:linear-gradient(145deg,#20345b,#121e37);border-color:rgba(132,179,255,.2);border-radius:16px;padding:15px;min-height:112px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+    .game-badge{background:rgba(66,217,255,.14);border:1px solid rgba(66,217,255,.2)}
+    .slot-stage{background:linear-gradient(145deg,#080d1c,#172548);border:1px solid rgba(255,209,102,.4);box-shadow:inset 0 0 24px rgba(255,190,60,.08)}
+    .reel-box{font-size:24px;min-height:66px;display:grid;place-items:center;background:linear-gradient(145deg,#24385f,#111b32);border:1px solid rgba(255,209,102,.25);text-shadow:0 0 14px rgba(255,209,102,.5)}
+    .card-chip{box-shadow:0 4px 10px rgba(0,0,0,.25);padding:7px 10px}
+    .bottom-nav{background:rgba(11,19,37,.96);border-top:1px solid rgba(119,171,255,.2);backdrop-filter:blur(18px);padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(0,0,0,.3)}
+    .nav-btn{font-size:11px;gap:4px}
+    .nav-btn span{font-size:19px}
+    .nav-btn.active{color:#65e5ff;text-shadow:0 0 12px rgba(66,217,255,.35)}
+    .history-dot{box-shadow:0 3px 10px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.18)}
+    .stat-box{background:linear-gradient(145deg,#21365e,#14213c);border:1px solid var(--border)}
+    .modal{border-radius:20px}
+    .toast{background:#172846;border-color:rgba(100,190,255,.3);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    @media(min-width:520px){.container{padding-top:20px}.topbar{margin-bottom:4px}.card{padding:17px}}
+    @media(prefers-reduced-motion:no-preference){.countdown{animation:fwPulse 2.2s ease-in-out infinite}@keyframes fwPulse{50%{opacity:.82}}}
+
+  
+    /* FieWin luxury visual polish — CSS only; existing features and logic unchanged */
+    :root{
+      --bg:#09090d;--card:#15151b;--card-2:#202027;--text:#fffaf0;--muted:#b8b2a6;
+      --green:#16b981;--red:#f0445e;--violet:#a855f7;--gold:#f5c451;--accent:#f5c451;
+      --big:#f28b36;--small:#477fe8;--border:rgba(245,196,81,.19);
+    }
+    body{
+      background:
+        radial-gradient(ellipse at 8% 0%,rgba(244,63,94,.16),transparent 36%),
+        radial-gradient(ellipse at 95% 20%,rgba(245,196,81,.12),transparent 34%),
+        linear-gradient(160deg,#09090d 0%,#111016 54%,#09090d 100%);
+      background-attachment:fixed;
+    }
+    .container{padding:14px 12px 24px}
+    .topbar,.card,.modal{
+      background:linear-gradient(145deg,rgba( thirty,30,37,.98),rgba(17,16,22,.98));
+      background:linear-gradient(145deg,rgba(35,32,37,.98),rgba(17,16,22,.98));
+      border:1px solid rgba(245,196,81,.2);
+      box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.055);
+      backdrop-filter:blur(16px);
+    }
+    .topbar{border-radius:19px;padding:13px 15px}
+    .brand{font-size:22px;letter-spacing:1.1px;color:#f5c451;text-shadow:0 0 18px rgba(245,196,81,.28)}
+    .bal{background:linear-gradient(135deg,#473416,#76551b);border:1px solid rgba(245,196,81,.34);color:#ffe7a3}
+    .btn{border-radius:12px;padding:10px 13px;box-shadow:0 5px 15px rgba(0,0,0,.24);transition:transform .18s,filter .18s,box-shadow .18s}
+    .btn:hover,.colour-btn:hover,.size-btn:hover,.game-tile:hover,.num-btn:hover{filter:brightness(1.12);transform:translateY(-2px)}
+    .btn-green{background:linear-gradient(135deg,#18c58c,#07875f)}
+    .btn-red{background:linear-gradient(135deg,#ff6278,#cf2448)}
+    .btn-violet{background:linear-gradient(135deg,#bd73ff,#7839d5)}
+    .btn-gold{background:linear-gradient(135deg,#ffe18a,#d49b2e);color:#211708}
+    .btn-big{background:linear-gradient(135deg,#ff9c50,#df5428)}
+    .btn-small{background:linear-gradient(135deg,#61adff,#315bd3)}
+    .btn-ghost{background:linear-gradient(135deg,#29262c,#1b1920);border:1px solid rgba(245,196,81,.2)}
+    .section-title{font-size:15px;letter-spacing:.25px}
+    .timer-banner{background:linear-gradient(120deg,#2a171c,#51202a 58%,#30200f);border:1px solid rgba(245,196,81,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.2)}
+    .countdown{font-size:29px;color:#ffdf85;text-shadow:0 0 18px rgba(245,196,81,.42)}
+    .mode-pill{padding:10px;border-radius:12px;background:linear-gradient(145deg,#29252a,#1b1920)}
+    .mode-pill.active{background:linear-gradient(135deg,#ffe18a,#d49b2e);color:#211708;box-shadow:0 5px 18px rgba(245,196,81,.2)}
+    .colour-btn,.size-btn{border-radius:14px;padding:13px 7px;box-shadow:0 7px 18px rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.12)}
+    .num-btn{border-radius:12px;padding:13px 8px;background:linear-gradient(145deg,#302b32,#1a1820);border-color:rgba(245,196,81,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+    .chip{border-radius:10px;padding:8px 12px;background:linear-gradient(145deg,#29252b,#1b1920)}
+    .chip.active{background:linear-gradient(135deg,#ffe18a,#d49b2e);color:#211708;box-shadow:0 4px 14px rgba(245,196,81,.2)}
+    input,select{background:#19171e;border-color:rgba(245,196,81,.2);border-radius:12px}
+    input:focus,select:focus{border-color:#f5c451;box-shadow:0 0 0 3px rgba(245,196,81,.12)}
+    .game-tile{background:linear-gradient(145deg,#34252b,#19171e);border-color:rgba(245,196,81,.2);border-radius:17px;padding:15px;min-height:116px;box-shadow:0 9px 22px rgba(0,0,0,.25)}
+    .game-badge{background:rgba(245,196,81,.13);border:1px solid rgba(245,196,81,.22);color:#ffdc83}
+    .slot-stage{background:linear-gradient(145deg,#0d0c11,#2b2015);border:1px solid rgba(245,196,81,.4);box-shadow:inset 0 0 24px rgba(245,196,81,.08)}
+    .reel-box{font-size:24px;min-height:68px;display:grid;place-items:center;background:linear-gradient(145deg,#3a2c20,#1b1716);border:1px solid rgba(245,196,81,.27);color:#ffe18a;text-shadow:0 0 14px rgba(245,196,81,.4)}
+    .bottom-nav{background:rgba(17,15,20,.97);border-top:1px solid rgba(245,196,81,.2);backdrop-filter:blur(18px);padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(0,0,0,.38)}
+    .nav-btn.active{color:#ffd36c;text-shadow:0 0 12px rgba(245,196,81,.28)}
+    .history-dot{box-shadow:0 3px 10px rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.18)}
+    .stat-box{background:linear-gradient(145deg,#342a23,#1b1920);border:1px solid var(--border);border-radius:14px}
+    .modal{border-radius:21px}
+    .toast{background:#282027;border-color:rgba(245,196,81,.3);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+    a{color:#ffd36c}
+    button:focus-visible{outline:2px solid #f5c451;outline-offset:3px}
+    @media(min-width:520px){.container{padding-top:20px}.topbar{margin-bottom:4px}.card{padding:17px}}
+    @media(prefers-reduced-motion:no-preference){
+      .countdown{animation:fwGoldPulse 2.4s ease-in-out infinite}
+      @keyframes fwGoldPulse{50%{opacity:.82;text-shadow:0 0 24px rgba(245,196,81,.65)}}
+    }
+
+    .home-hero{padding:20px 17px;border-radius:17px;background:radial-gradient(circle at 90% 0%,rgba(245,196,81,.2),transparent 45%),linear-gradient(135deg,#382127,#17151b 70%);border:1px solid rgba(245,196,81,.25)}
+    .home-kicker{font-size:10px;letter-spacing:2px;font-weight:900;color:#f5c451}.home-title{font-size:27px;font-weight:950;letter-spacing:-.7px;margin:8px 0 5px;color:#fff5df}
+    .home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .home-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px;border-radius:15px;background:linear-gradient(145deg,#30242a,#1b191f);border:1px solid rgba(245,196,81,.2);color:var(--text);cursor:pointer;min-height:108px}
+    .home-tile span{font-size:23px}.home-tile strong{font-size:13px}.home-tile small{font-size:11px;color:var(--muted)}
+    .home-wallet,.home-account{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--card-2)}
+    .home-balance{font-size:23px;font-weight:950;color:#ffe18a;margin-top:3px}
+    .profile-head{display:flex;align-items:center;gap:13px;padding:15px;border-radius:15px;background:linear-gradient(135deg,#382a25,#1d1920);border:1px solid rgba(245,196,81,.2)}
+    .profile-avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffe18a,#b87922);color:#211708;font-size:24px;font-weight:950}
+    .profile-name{font-size:18px;font-weight:900}.profile-stat{font-size:17px;font-weight:900;color:#ffe18a;margin-top:5px}
+    .bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.nav-btn{font-size:10px;white-space:nowrap}
+    @media(max-width:370px){.nav-btn{font-size:9px}.nav-btn span{font-size:17px}.home-wallet{align-items:flex-start;flex-direction:column}}
   </style>
 </head>
 <body>
@@ -77,7 +210,7 @@
     <div class="topbar">
       <div>
         <div class="brand">FieWin</div>
-        <div class="muted" id="userLabel">Guest • <a href="admin.html" class="admin-link">Admin</a></div>
+        <div class="muted" id="userLabel">Guest</div>
       </div>
       <div class="wallet-box" id="authActions">
         <button class="btn btn-ghost" onclick="openAuthModal('login')">Login</button>
@@ -88,6 +221,19 @@
         <button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button>
         <button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button>
       </div>
+    </div>
+
+    <div id="tab-home" class="card">
+      <div class="home-hero"><div class="home-kicker">WELCOME TO FIEWIN</div><div class="home-title">Play. Enjoy. Win.</div><div class="muted">Your games and account, all in one place.</div><div class="row mt-3"><button class="btn btn-gold" onclick="switchTab('wingo')">Play Parity</button><button class="btn btn-ghost" onclick="switchTab('wallet')">My Wallet</button></div></div>
+      <div class="section-title mt-3"><span>Quick Access</span><span class="muted">Choose a section</span></div>
+      <div class="home-grid">
+        <button class="home-tile" onclick="switchTab('wingo')"><span>🎯</span><strong>Fast Parity</strong><small>1 &amp; 3 minute rounds</small></button>
+        <button class="home-tile" onclick="switchTab('casino')"><span>🎰</span><strong>Casino</strong><small>Slots and tables</small></button>
+        <button class="home-tile" onclick="switchTab('cards')"><span>🃏</span><strong>Card Games</strong><small>Teen Patti and Rummy</small></button>
+        <button class="home-tile" onclick="switchTab('promo')"><span>🎁</span><strong>Invite &amp; Rewards</strong><small>Referral and daily check-in</small></button>
+      </div>
+      <div class="home-wallet mt-3"><div><div class="muted">WALLET BALANCE</div><div class="home-balance" id="homeBalance">₹0.00</div></div><div class="row"><button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button></div></div>
+      <div class="home-account mt-3"><div><div class="muted">YOUR ACCOUNT</div><strong id="homeUserName">Guest</strong><div class="muted" id="homeUserPhone">Login to see your account details</div></div><button class="btn btn-ghost" onclick="switchTab('profile')">View Profile</button></div>
     </div>
 
     <div id="tab-wingo" class="card">
@@ -189,12 +335,12 @@
         <div class="game-tile" onclick="openGame('TEEN_PATTI')">
           <span class="game-badge">3-CARD HAND</span>
           <div style="font-weight:800;margin-top:6px;">Teen Patti Showdown</div>
-          <div class="muted">Trail > Pure Seq > Seq > Color > Pair</div>
+          <div class="muted">Trail &gt; Pure Seq &gt; Seq &gt; Color &gt; Pair</div>
         </div>
         <div class="game-tile" onclick="openGame('RUMMY')">
           <span class="game-badge">7-CARD RUMMY</span>
           <div style="font-weight:800;margin-top:6px;">Rummy Deadwood</div>
-          <div class="muted">Melds & runs reduce deadwood</div>
+          <div class="muted">Melds &amp; runs reduce deadwood</div>
         </div>
       </div>
       <div id="cardsBox" class="card" style="display:none;background:var(--card-2);">
@@ -211,7 +357,7 @@
     </div>
 
     <div id="tab-promo" class="card" style="display:none;">
-      <div class="section-title"><span>FieWin Invite & Daily Check-in</span></div>
+      <div class="section-title"><span>FieWin Invite &amp; Daily Check-in</span></div>
       <div class="row">
         <div class="stat-box">
           <div class="muted">My Invite Code</div>
@@ -244,22 +390,43 @@
     </div>
 
     <div id="tab-wallet" class="card" style="display:none;">
-      <div class="muted" style="margin-bottom:8px;">Turnover Remaining for Withdraw: <strong id="wagerLeft" style="color:#fde047;">₹0.00</strong></div>
-      <div class="section-title"><span>Rupayex Deposit Orders</span></div>
-      <div id="depositList"><div class="muted">Login to view deposits</div></div>
-      <div class="section-title mt-3"><span>Rupayex Payouts</span></div>
-      <div id="withdrawList"><div class="muted">Login to view withdrawals</div></div>
-      <div class="section-title mt-3"><span>Ledger</span></div>
-      <div id="txList"><div class="muted">Login to view transactions</div></div>
+      <div id="walletGuestGate" class="home-hero" style="display:none;">
+        <div class="home-kicker">FIEWIN WALLET</div>
+        <div class="home-title" style="font-size:22px;">Login to view your wallet</div>
+        <div class="muted">Sign in to see your real balance, deposit orders, withdrawals and transaction ledger.</div>
+        <div class="row mt-3"><button class="btn btn-gold" onclick="openAuthModal('login')">Login</button><button class="btn btn-ghost" onclick="openAuthModal('register')">Create Account</button></div>
+      </div>
+      <div id="walletMemberContent">
+        <div class="muted" style="margin-bottom:8px;">Turnover Remaining for Withdraw: <strong id="wagerLeft" style="color:#fde047;">₹0.00</strong></div>
+        <div class="section-title"><span>Rupayex Deposit Orders</span></div>
+        <div id="depositList"><div class="muted">Loading deposits…</div></div>
+        <div class="section-title mt-3"><span>Rupayex Payouts</span></div>
+        <div id="withdrawList"><div class="muted">Loading withdrawals…</div></div>
+        <div class="section-title mt-3"><span>Ledger</span></div>
+        <div id="txList"><div class="muted">Loading transactions…</div></div>
+      </div>
+    </div>
+    <div id="tab-profile" class="card" style="display:none;">
+      <div class="section-title"><span>My Profile</span><span class="game-badge">FIEWIN ACCOUNT</span></div>
+      <div class="profile-head"><div class="profile-avatar" id="profileAvatar">G</div><div><div class="profile-name" id="profileName">Guest User</div><div class="muted" id="profilePhone">Not logged in</div></div></div>
+      <div class="home-grid mt-3"><div class="stat-box"><div class="muted">Wallet Balance</div><div class="profile-stat" id="profileBalance">₹0.00</div></div><div class="stat-box"><div class="muted">Invite Code</div><div class="profile-stat" id="profileInvite">--</div></div></div>
+      <div class="card mt-3" style="background:var(--card-2);"><div class="section-title"><span>Account Details</span></div>
+        <div class="list-item"><span class="muted">Full Name</span><strong id="profileFullName">—</strong></div><div class="list-item"><span class="muted">Mobile Number</span><strong id="profileMobile">—</strong></div><div class="list-item"><span class="muted">Team Members</span><strong id="profileTeam">0</strong></div><div class="list-item"><span class="muted">Commission Balance</span><strong id="profileCommission">₹0.00</strong></div>
+      </div>
+      <div class="row mt-3"><button class="btn btn-gold" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button><button class="btn btn-ghost" onclick="switchTab('promo')">Invite Friends</button></div>
+      <button class="btn btn-red mt-3" id="profileLoginBtn" style="width:100%;" onclick="openAuthModal('login')">Login / Join</button><button class="btn btn-ghost mt-3" id="logoutBtn" style="width:100%;display:none;" onclick="logoutUser()">Log Out</button>
+    </div>
+
     </div>
   </div>
 
   <div class="bottom-nav">
-    <button class="nav-btn active" data-tab="wingo" onclick="switchTab('wingo')"><span>🎯</span>Parity</button>
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span>🏠</span>Home</button>
+    <button class="nav-btn" data-tab="wingo" onclick="switchTab('wingo')"><span>🎯</span>Parity</button>
     <button class="nav-btn" data-tab="casino" onclick="switchTab('casino')"><span>🎰</span>Casino</button>
     <button class="nav-btn" data-tab="cards" onclick="switchTab('cards')"><span>🃏</span>Cards</button>
-    <button class="nav-btn" data-tab="promo" onclick="switchTab('promo')"><span>🎁</span>Invite</button>
     <button class="nav-btn" data-tab="wallet" onclick="switchTab('wallet')"><span>💳</span>Wallet</button>
+    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')"><span>👤</span>Profile</button>
   </div>
 
   <div class="modal-backdrop" id="authModal">
@@ -344,6 +511,10 @@
       window._t = setTimeout(() => (el.style.display = "none"), 2800);
     }
     function openModal(id) {
+      if ((id === "depositModal" || id === "withdrawModal") && !(token && user)) {
+        openAuthModal("login");
+        return;
+      }
       if (id === "withdrawModal" && user?.name && !document.getElementById("wdHolder").value) {
         document.getElementById("wdHolder").value = user.name;
       }
@@ -365,11 +536,13 @@
     }
     function switchTab(tab) {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      ["wingo", "casino", "cards", "promo", "wallet"].forEach(t => {
-        document.getElementById("tab-" + t).style.display = t === tab ? "block" : "none";
+      ["home", "wingo", "casino", "cards", "promo", "wallet", "profile"].forEach(t => {
+        const panel = document.getElementById("tab-" + t);
+        if (panel) panel.style.display = t === tab ? "block" : "none";
       });
       if (tab === "wallet") loadWallet();
       if (tab === "promo") loadPromo();
+      if (tab === "profile") loadProfile();
     }
     function setWingoMode(mode) {
       wingoMode = mode;
@@ -391,15 +564,28 @@
       }).join("");
     }
     function renderAuthUI() {
-      if (token && user) {
-        document.getElementById("authActions").style.display = "none";
-        document.getElementById("walletActions").style.display = "flex";
-        document.getElementById("userLabel").innerHTML = `${user.name} (${user.phone}) • <a href="admin.html" class="admin-link">Admin</a>`;
-        document.getElementById("walletBal").textContent = `₹${Number(user.wallet_balance || 0).toFixed(2)}`;
-      } else {
-        document.getElementById("authActions").style.display = "flex";
-        document.getElementById("walletActions").style.display = "none";
-      }
+      const loggedIn = !!(token && user);
+      const walletGate = document.getElementById("walletGuestGate");
+      const walletContent = document.getElementById("walletMemberContent");
+      if (walletGate) walletGate.style.display = loggedIn ? "none" : "block";
+      if (walletContent) walletContent.style.display = loggedIn ? "block" : "none";
+      document.getElementById("authActions").style.display = loggedIn ? "none" : "flex";
+      document.getElementById("walletActions").style.display = loggedIn ? "flex" : "none";
+      const name = loggedIn ? (user.name || "FieWin Member") : "Guest";
+      const phone = loggedIn ? (user.phone || "") : "Login to see your account details";
+      const balance = loggedIn ? Number(user.wallet_balance || 0).toFixed(2) : "0.00";
+      document.getElementById("homeBalance").textContent = "₹" + balance;
+      document.getElementById("homeUserName").textContent = name;
+      document.getElementById("homeUserPhone").textContent = phone;
+      document.getElementById("profileAvatar").textContent = loggedIn ? name.trim().charAt(0).toUpperCase() : "G";
+      document.getElementById("profileName").textContent = loggedIn ? name : "Guest User";
+      document.getElementById("profilePhone").textContent = loggedIn ? phone : "Not logged in";
+      document.getElementById("profileFullName").textContent = loggedIn ? name : "—";
+      document.getElementById("profileMobile").textContent = loggedIn ? phone : "—";
+      document.getElementById("profileBalance").textContent = "₹" + balance;
+      document.getElementById("profileLoginBtn").style.display = loggedIn ? "none" : "block";
+      document.getElementById("logoutBtn").style.display = loggedIn ? "block" : "none";
+      if (loggedIn) document.getElementById("walletBal").textContent = "₹" + balance;
     }
     async function api(path, opts = {}) {
       const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
@@ -491,6 +677,27 @@
         loadWallet();
       } catch (e) { toast(e.message); }
     }
+    async function loadProfile() {
+      if (!token || !user) return;
+      renderAuthUI();
+      try {
+        const d = await api("/api/promo/status");
+        document.getElementById("profileInvite").textContent = d.invite_code || "--";
+        document.getElementById("profileTeam").textContent = String(d.team_count ?? 0);
+        document.getElementById("profileCommission").textContent = "₹" + Number(d.commission_balance || 0).toFixed(2);
+      } catch (e) {
+        document.getElementById("profileInvite").textContent = user.invite_code || "--";
+      }
+    }
+    function logoutUser() {
+      if (!confirm("Log out from FieWin?")) return;
+      token = ""; user = null;
+      localStorage.removeItem("fiewin_token");
+      localStorage.removeItem("fiewin_user");
+      renderAuthUI();
+      switchTab("home");
+      toast("Logged out");
+    }
     async function loadPromo() {
       if (!token) return;
       try {
@@ -521,7 +728,16 @@
       } catch (e) { toast(e.message); }
     }
     async function loadWallet() {
-      if (!token) return;
+      if (!token || !user) {
+        renderAuthUI();
+        return;
+      }
+      const depositList = document.getElementById("depositList");
+      const withdrawList = document.getElementById("withdrawList");
+      const txList = document.getElementById("txList");
+      if (depositList) depositList.innerHTML = '<div class="muted">Loading deposits…</div>';
+      if (withdrawList) withdrawList.innerHTML = '<div class="muted">Loading withdrawals…</div>';
+      if (txList) txList.innerHTML = '<div class="muted">Loading transactions…</div>';
       try {
         const data = await api("/api/wallet");
         user.wallet_balance = data.balance; user.wager_required = data.wager_required;
@@ -554,7 +770,22 @@
         document.getElementById("txList").innerHTML = (data.transactions || []).length
           ? data.transactions.map(t => `<div class="list-item"><span>${t.game} • ${t.type}</span><strong>${t.amount >= 0 ? "+" : ""}₹${t.amount}</strong></div>`).join("")
           : `<div class="muted">No transactions</div>`;
-      } catch (e) {}
+      } catch (e) {
+        if (e.message === "Unauthorized") {
+          token = ""; user = null;
+          localStorage.removeItem("fiewin_token");
+          localStorage.removeItem("fiewin_user");
+          renderAuthUI();
+          if (depositList) depositList.innerHTML = '<div class="muted">Session expired. Please login again.</div>';
+          if (withdrawList) withdrawList.innerHTML = '<div class="muted">Login required to view withdrawals.</div>';
+          if (txList) txList.innerHTML = '<div class="muted">Login required to view transactions.</div>';
+        } else {
+          if (depositList) depositList.innerHTML = '<div class="muted">Could not load deposits. Please refresh and try again.</div>';
+          if (withdrawList) withdrawList.innerHTML = '<div class="muted">Could not load withdrawals. Please refresh and try again.</div>';
+          if (txList) txList.innerHTML = '<div class="muted">Could not load transactions. Please refresh and try again.</div>';
+          toast(e.message || "Wallet could not be loaded");
+        }
+      }
     }
     async function loadWingoState() {
       try {
@@ -668,9 +899,10 @@
     }, 500);
     (async function init() {
       renderAuthUI();
-      try { const cfg = await fetch(`${API_BASE}/api/config`).then(r => r.json()); config = { ...config, ...cfg }; } catch (e) {}
+      switchTab("home");
+      try { const cfg = await fetch(API_BASE + "/api/config").then(r => r.json()); config = { ...config, ...cfg }; } catch (e) {}
       loadWingoState();
-      if (token) loadWallet();
+      if (token) { loadWallet(); loadProfile(); }
     })();
   </script>
 </body>
