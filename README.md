@@ -1,12 +1,15 @@
-# FieWin Fixed Package (Cloudflare Workers + D1 + Static Assets)
+# FieWin v4 — Rupayex Payment & Payout Gateway Integration
 
-Structure:
-- worker/src/index.js
-- worker/schema.sql
-- worker/wrangler.toml
-- public/index.html
-- public/admin.html
+## Rupayex Endpoints Integrated in worker/src/index.js:
+- `POST https://rupayex.net/api/create-order` (with `X-Api-Token` header and `user_token`, `amount`, `order_id`, `redirect_url`, `customer_mobile`, `remark`)
+- `GET https://rupayex.net/api/order-status?user_token=...&order_id=...`
+- Callback handler at `/api/rupayex/callback`
+- `POST https://rupayex.net/api/create-payout` (supports `method=upi` and `method=bank` with `account_holder`, `account_number`, `ifsc_code`, `bank_name`, `upi_id`, `payout_id`)
+- `GET https://rupayex.net/api/payout-status?user_token=...&payout_id=...`
+- `GET https://rupayex.net/api/wallet-balance?user_token=...` (shown in Admin panel)
 
-Note:
-- When deploying via GitHub connected to Cloudflare Workers, set Root directory to `worker` if `wrangler.toml` is inside `worker/` (so `main = "src/index.js"` resolves to `worker/src/index.js` and `directory = "../public"` resolves to `public/`).
-- Set `ADMIN_PIN` in Cloudflare Worker Variables & Secrets and bind D1 `DB` to `fiewin-new-db`.
+## Required Cloudflare Worker Secrets:
+```bash
+npx wrangler secret put RUPAYEX_API_TOKEN
+npx wrangler secret put ADMIN_PIN
+```

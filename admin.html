@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FieWin — Admin Control Panel</title>
+  <title>FieWin — Admin & Rupayex Monitor</title>
   <style>
     body { background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; }
     .box { max-width: 720px; margin: 0 auto; }
@@ -12,7 +12,6 @@
     input, select { background: #192238; color: #fff; }
     button { cursor: pointer; background: #38bdf8; color: #06101d; border: none; }
     .btn-g { background: #10b981; color: #fff; }
-    .btn-r { background: #ef4444; color: #fff; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
     .muted { color: #94a3b8; font-size: 12px; }
@@ -21,12 +20,13 @@
 <body>
   <div class="box">
     <div class="row" style="justify-content:space-between;">
-      <h2>FieWin Admin Panel</h2>
+      <h2>FieWin Admin & Rupayex</h2>
       <a href="index.html" style="color:#38bdf8;font-size:13px;">Back to FieWin</a>
     </div>
     <div class="card row">
       <input type="password" id="adminPin" placeholder="Enter Admin PIN" />
       <button onclick="loadAdmin()">Unlock & Refresh</button>
+      <span class="muted">Rupayex Wallet: <strong id="gwBal" style="color:#34d399;">--</strong></span>
     </div>
     <div class="card">
       <h3>Parity Manual Result Override</h3>
@@ -40,8 +40,8 @@
         <button class="btn-g" onclick="setManualResult()">Set Result</button>
       </div>
     </div>
-    <div class="card"><h3>Pending Deposits (Verify UTR)</h3><div id="depBox"><div class="muted">Locked</div></div></div>
-    <div class="card"><h3>Pending Withdrawals</h3><div id="wdBox"><div class="muted">Locked</div></div></div>
+    <div class="card"><h3>Pending Rupayex Deposits</h3><div id="depBox"><div class="muted">Locked</div></div></div>
+    <div class="card"><h3>Active Rupayex Payouts</h3><div id="wdBox"><div class="muted">Locked</div></div></div>
     <div class="card"><h3>Users</h3><div id="usrBox"><div class="muted">Locked</div></div></div>
   </div>
   <script>
@@ -62,19 +62,39 @@
         const d = await adminReq("/api/admin/dashboard");
         document.getElementById("p1m").textContent = d.round1M?.period_id || "--";
         document.getElementById("p3m").textContent = d.round3M?.period_id || "--";
+        document.getElementById("gwBal").textContent = d.gatewayBalance !== null && d.gatewayBalance !== undefined ? `₹${Number(d.gatewayBalance).toFixed(2)}` : "N/A";
+
         document.getElementById("depBox").innerHTML = d.pendingDeposits.length
-          ? d.pendingDeposits.map(x => `<div class="item"><div><strong>₹${x.amount}</strong> • UTR: <code>${x.utr}</code><div class="muted">${x.name} (${x.phone})</div></div><div class="row"><button class="btn-g" onclick="depAct('${x.id}','APPROVE')">Approve</button><button class="btn-r" onclick="depAct('${x.id}','REJECT')">Reject</button></div></div>`).join("")
+          ? d.pendingDeposits.map(x => `
+            <div class="item">
+              <div><strong>₹${x.amount}</strong> • Order: <code>${x.gateway_order_id || x.id}</code><div class="muted">${x.name} (${x.phone})</div></div>
+              <button class="btn-g" onclick="syncDep('${x.gateway_order_id}')">Sync Status</button>
+            </div>`).join("")
           : `<div class="muted">No pending deposits</div>`;
+
         document.getElementById("wdBox").innerHTML = d.pendingWithdrawals.length
-          ? d.pendingWithdrawals.map(x => `<div class="item"><div><strong>₹${x.amount}</strong> • UPI: <code>${x.upi_id}</code><div class="muted">${x.name} (${x.phone})</div></div><div class="row"><button class="btn-g" onclick="wdAct('${x.id}','PAID')">Mark Paid</button><button class="btn-r" onclick="wdAct('${x.id}','REJECT')">Reject & Refund</button></div></div>`).join("")
-          : `<div class="muted">No pending withdrawals</div>`;
+          ? d.pendingWithdrawals.map(x => `
+            <div class="item">
+              <div><strong>₹${x.amount}</strong> (${x.method}) • Payout: <code>${x.gateway_payout_id || x.id}</code> • Status: <strong>${x.status}</strong><div class="muted">${x.name} (${x.phone})</div></div>
+              <button onclick="syncWd('${x.gateway_payout_id}')">Sync Payout</button>
+            </div>`).join("")
+          : `<div class="muted">No active payouts</div>`;
+
         document.getElementById("usrBox").innerHTML = d.users.map(u => `
           <div class="item"><span>${u.name} (${u.phone}) • Code: ${u.invite_code} • Turnover Left: ₹${Number(u.wager_required || 0).toFixed(0)}</span><strong>₹${Number(u.wallet_balance).toFixed(2)}</strong></div>
         `).join("");
       } catch (e) { alert(e.message); }
     }
-    async function depAct(id, action) { await adminReq("/api/admin/deposit/action", { id, action }); loadAdmin(); }
-    async function wdAct(id, action) { await adminReq("/api/admin/withdraw/action", { id, action }); loadAdmin(); }
+    async function syncDep(order_id) {
+      const r = await adminReq("/api/admin/deposit/sync", { order_id });
+      alert(`Order status: ${r.status}`);
+      loadAdmin();
+    }
+    async function syncWd(payout_id) {
+      const r = await adminReq("/api/admin/withdraw/sync", { payout_id });
+      alert(`Payout status: ${r.status}`);
+      loadAdmin();
+    }
     async function setManualResult() {
       const mode = document.getElementById("overrideMode").value;
       const raw = document.getElementById("manualNum").value.trim();

@@ -1,4 +1,4 @@
--- FieWin Real Engine D1 Schema (Cloudflare D1)
+-- FieWin v4 D1 Schema (Rupayex Payment + Payout Gateway Integration + Atomic Wallet + Real Games)
 -- Apply: npx wrangler d1 execute fiewin-new-db --file=./schema.sql --remote
 
 CREATE TABLE IF NOT EXISTS users (
@@ -27,8 +27,11 @@ CREATE TABLE IF NOT EXISTS deposits (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   amount REAL NOT NULL,
-  utr TEXT UNIQUE NOT NULL,
-  status TEXT NOT NULL DEFAULT 'PENDING',
+  utr TEXT,
+  gateway TEXT NOT NULL DEFAULT 'RUPAYEX', -- RUPAYEX or MANUAL_UTR
+  gateway_order_id TEXT UNIQUE,
+  status TEXT NOT NULL DEFAULT 'PENDING', -- PENDING, SUCCESS, APPROVED, FAILED, REJECTED
+  credited INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   reviewed_at INTEGER,
   FOREIGN KEY (user_id) REFERENCES users(id)
@@ -38,8 +41,16 @@ CREATE TABLE IF NOT EXISTS withdrawals (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   amount REAL NOT NULL,
-  upi_id TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'PENDING',
+  method TEXT NOT NULL DEFAULT 'upi', -- upi or bank
+  account_holder TEXT NOT NULL DEFAULT '',
+  upi_id TEXT,
+  account_number TEXT,
+  ifsc_code TEXT,
+  bank_name TEXT,
+  gateway TEXT NOT NULL DEFAULT 'RUPAYEX',
+  gateway_payout_id TEXT UNIQUE,
+  status TEXT NOT NULL DEFAULT 'PENDING', -- PENDING, APPROVED, PROCESSING, SUCCESS, PAID, FAILED, REJECTED
+  refunded INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   reviewed_at INTEGER,
   FOREIGN KEY (user_id) REFERENCES users(id)
@@ -48,8 +59,8 @@ CREATE TABLE IF NOT EXISTS withdrawals (
 CREATE TABLE IF NOT EXISTS transactions (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
-  type TEXT NOT NULL,
-  game TEXT NOT NULL,
+  type TEXT NOT NULL, -- DEPOSIT, WITHDRAW, BET, WIN, REFUND, BONUS, COMMISSION
+  game TEXT NOT NULL, -- WALLET, WINGO_1M, WINGO_3M, SLOTS, ANDAR_BAHAR, DRAGON_TIGER, TEEN_PATTI, RUMMY, PROMO
   amount REAL NOT NULL,
   balance_after REAL NOT NULL,
   meta TEXT,
@@ -59,7 +70,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 
 CREATE TABLE IF NOT EXISTS wingo_rounds (
   id TEXT PRIMARY KEY,
-  mode TEXT NOT NULL,
+  mode TEXT NOT NULL, -- 1M or 3M
   period_id TEXT NOT NULL,
   end_time INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'BETTING',
@@ -76,8 +87,8 @@ CREATE TABLE IF NOT EXISTS wingo_bets (
   mode TEXT NOT NULL,
   period_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
-  bet_type TEXT NOT NULL,
-  bet_value TEXT NOT NULL,
+  bet_type TEXT NOT NULL, -- COLOUR, NUMBER, SIZE
+  bet_value TEXT NOT NULL, -- GREEN, RED, VIOLET, BIG, SMALL, or 0-9
   amount REAL NOT NULL,
   payout REAL NOT NULL DEFAULT 0.00,
   status TEXT NOT NULL DEFAULT 'PENDING',
@@ -91,7 +102,7 @@ CREATE TABLE IF NOT EXISTS game_rounds (
   game TEXT NOT NULL,
   stake REAL NOT NULL,
   payout REAL NOT NULL DEFAULT 0.00,
-  status TEXT NOT NULL,
+  status TEXT NOT NULL, -- WON, LOST
   details_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   FOREIGN KEY (user_id) REFERENCES users(id)

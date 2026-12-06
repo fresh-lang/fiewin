@@ -1,4 +1,4 @@
-// FieWin Real Server-Side Game Engine (Cloudflare Workers + D1 + Static Assets)
+// FieWin Real Server-Side Game Engine + Rupayex Gateway Integration (Cloudflare Workers + D1)
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -30,6 +30,57 @@ function roundMoney(n) {
   return Number(Number(n || 0).toFixed(2));
 }
 
+function getRupayexBase(env) {
+  return String(env.RUPAYEX_BASE_URL || "https://rupayex.net/api").replace(/\/+$/, "");
+}
+
+function getRupayexToken(env) {
+  return String(env.RUPAYEX_API_TOKEN || "").trim();
+}
+
+async function callRupayex(env, path, { method = "GET", params = null, formData = null } = {}) {
+  const token = getRupayexToken(env);
+  if (!token) {
+    throw new Error("RUPAYEX_API_TOKEN secret configure nahi hai");
+  }
+  const base = getRupayexBase(env);
+  const url = new URL(`${base}${path}`);
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && String(v) !== "") {
+        url.searchParams.set(k, String(v));
+      }
+    }
+  }
+  const headers = {
+    "X-Api-Token": token,
+  };
+  let body;
+  if (formData) {
+    headers["Content-Type"] = "application/x-www-form-urlencoded";
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(formData)) {
+      if (v !== undefined && v !== null && String(v) !== "") {
+        sp.set(k, String(v));
+      }
+    }
+    body = sp.toString();
+  }
+  const res = await fetch(url.toString(), { method, headers, body });
+  const text = await res.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch (_) {
+    json = { raw: text };
+  }
+  if (!res.ok) {
+    throw new Error(json?.message || json?.error || `Rupayex HTTP ${res.status}`);
+  }
+  return json;
+}
+
+// --- Real 52-Card Deck & Evaluators ---
 const SUITS = ["♠", "♥", "♦", "♣"];
 const RANKS = [
   { label: "2", val: 2 }, { label: "3", val: 3 }, { label: "4", val: 4 },
@@ -136,6 +187,7 @@ function evalRummyHand(cards) {
   return { deadwood, melds, unmatched: unmatched.map(c => c.code) };
 }
 
+// --- WinGo Helpers ---
 function getColourForNumber(num) {
   if (num === 0) return "VIOLET_RED";
   if (num === 5) return "VIOLET_GREEN";
@@ -224,6 +276,45 @@ async function creditBetCommission(env, user, betAmount) {
   await env.DB.prepare(
     `UPDATE users SET commission_balance = ROUND(commission_balance + ?, 2) WHERE id = ?`
   ).bind(comm, user.referred_by).run();
+}
+
+async function finalizeDepositSuccess(env, dep, utrVal, now) {
+  const claim = await env.DB.prepare(
+    `UPDATE deposits
+     SET status = 'SUCCESS', utr = COALESCE(NULLIF(?, ''), utr), reviewed_at = ?
+     WHERE id = ? AND credited = 0`
+  ).bind(utrVal || "", now, dep.id).run();
+  if (!claim.meta || claim.meta.changes < 1) {
+    return;
+  }
+  await env.DB.prepare(`UPDATE deposits SET credited = 1 WHERE id = ?`).bind(dep.id).run();
+
+  const amt = roundMoney(dep.amount);
+  const wagerAdd = roundMoney(amt * Number(env.WAGER_MULTIPLIER || 1));
+  await env.DB.prepare(
+    `UPDATE users SET wager_required = ROUND(wager_required + ?, 2) WHERE id = ?`
+  ).bind(wagerAdd, dep.user_id).run();
+
+  await creditWallet(env, dep.user_id, amt, "DEPOSIT", "WALLET", `Rupayex Order ${dep.gateway_order_id || dep.id}`, now);
+
+  const u = await env.DB.prepare(`SELECT referred_by FROM users WHERE id = ?`).bind(dep.user_id).first();
+  const bonusPct = Number(env.REFERRAL_DEPOSIT_BONUS_PCT || 5);
+  if (u?.referred_by && bonusPct > 0) {
+    const refBonus = roundMoney((amt * bonusPct) / 100);
+    if (refBonus > 0) {
+      await env.DB.prepare(
+        `UPDATE users SET commission_balance = ROUND(commission_balance + ?, 2) WHERE id = ?`
+      ).bind(refBonus, u.referred_by).run();
+    }
+  }
+}
+
+async function refundFailedPayout(env, wd, now) {
+  const claim = await env.DB.prepare(
+    `UPDATE withdrawals SET refunded = 1, reviewed_at = ? WHERE id = ? AND refunded = 0`
+  ).bind(now, wd.id).run();
+  if (!claim.meta || claim.meta.changes < 1) return;
+  await creditWallet(env, wd.user_id, roundMoney(wd.amount), "REFUND", "WALLET", `Payout ${wd.status} refunded`, now);
 }
 
 async function ensureAndSettleWingo(env, mode = "1M") {
@@ -340,7 +431,7 @@ export default {
       if (path === "/api/config" && request.method === "GET") {
         return jsonRes({
           app_name: "FieWin",
-          upi_id: env.UPI_ID || "merchant@okaxis",
+          gateway: "RUPAYEX",
           min_deposit: Number(env.MIN_DEPOSIT || 100),
           min_withdraw: Number(env.MIN_WITHDRAW || 200),
           signup_bonus: Number(env.SIGNUP_BONUS || 10),
@@ -434,6 +525,51 @@ export default {
         });
       }
 
+      // Rupayex Callback / Webhook endpoint
+      if (path === "/api/rupayex/callback" && (request.method === "POST" || request.method === "GET")) {
+        let payload = {};
+        if (request.method === "POST") {
+          try {
+            payload = await request.json();
+          } catch (_) {
+            const form = await request.formData();
+            payload = Object.fromEntries(form.entries());
+          }
+        } else {
+          payload = Object.fromEntries(url.searchParams.entries());
+        }
+        const orderId = String(payload.order_id || "").trim();
+        if (!orderId) return jsonRes({ error: "order_id required" }, 400);
+
+        const dep = await env.DB.prepare(`SELECT * FROM deposits WHERE gateway_order_id = ?`).bind(orderId).first();
+        if (!dep) return jsonRes({ error: "Order not found" }, 404);
+
+        const now = Date.now();
+        // Always verify via /api/order-status when token is configured; fallback to payload status if needed
+        let statusVal = String(payload.status || payload.payment_status || "").toUpperCase();
+        let utrVal = String(payload.utr || "").trim();
+
+        if (getRupayexToken(env)) {
+          try {
+            const st = await callRupayex(env, "/order-status", {
+              method: "GET",
+              params: { user_token: getRupayexToken(env), order_id: orderId },
+            });
+            if (st && st.payment_status) statusVal = String(st.payment_status).toUpperCase();
+            if (st && st.utr) utrVal = String(st.utr).trim();
+          } catch (_) {}
+        }
+
+        if (statusVal === "SUCCESS" || statusVal === "PAID" || statusVal === "COMPLETED") {
+          await finalizeDepositSuccess(env, dep, utrVal, now);
+        } else if (statusVal === "FAILED" || statusVal === "REJECTED" || statusVal === "CANCELLED") {
+          await env.DB.prepare(
+            `UPDATE deposits SET status = ?, reviewed_at = ? WHERE id = ? AND credited = 0`
+          ).bind(statusVal, now, dep.id).run();
+        }
+        return jsonRes({ ok: true, order_id: orderId, status: statusVal || "RECEIVED" });
+      }
+
       const user = await getAuthUser(request, env);
 
       if (path === "/api/promo/status" && request.method === "GET") {
@@ -513,10 +649,10 @@ export default {
       if (path === "/api/wallet" && request.method === "GET") {
         if (!user) return jsonRes({ error: "Unauthorized" }, 401);
         const deposits = await env.DB.prepare(
-          `SELECT id, amount, utr, status, created_at FROM deposits WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`
+          `SELECT id, amount, utr, gateway, gateway_order_id, status, created_at FROM deposits WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`
         ).bind(user.id).all();
         const withdrawals = await env.DB.prepare(
-          `SELECT id, amount, upi_id, status, created_at FROM withdrawals WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`
+          `SELECT id, amount, method, upi_id, account_number, gateway, gateway_payout_id, status, created_at FROM withdrawals WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`
         ).bind(user.id).all();
         const tx = await env.DB.prepare(
           `SELECT id, type, game, amount, balance_after, meta, created_at FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 30`
@@ -532,52 +668,123 @@ export default {
         });
       }
 
-      if (path === "/api/wallet/deposit" && request.method === "POST") {
+      // Create Rupayex Payment Order
+      if (path === "/api/wallet/deposit/create-order" && request.method === "POST") {
         if (!user) return jsonRes({ error: "Unauthorized" }, 401);
         const body = await request.json();
         const amount = roundMoney(body.amount || 0);
-        const utr = String(body.utr || "").trim().toUpperCase();
         const minDep = Number(env.MIN_DEPOSIT || 100);
-        if (!Number.isFinite(amount) || amount < minDep) {
-          return jsonRes({ error: `Minimum deposit ₹${minDep} hai` }, 400);
+        if (!Number.isFinite(amount) || amount < minDep || amount > 100000) {
+          return jsonRes({ error: `Deposit amount ₹${minDep} se ₹100000 ke beech hona chahiye` }, 400);
         }
-        if (!/^[A-Z0-9]{8,24}$/.test(utr)) {
-          return jsonRes({ error: "Valid 12-digit UTR / Reference number dalein" }, 400);
-        }
-        const dup = await env.DB.prepare(`SELECT id FROM deposits WHERE utr = ?`).bind(utr).first();
-        if (dup) {
-          return jsonRes({ error: "Yeh UTR number pehle se submit ho chuka hai" }, 409);
-        }
-        const depId = uid("dep");
-        const now = Date.now();
-        await env.DB.prepare(
-          `INSERT INTO deposits (id, user_id, amount, utr, status, created_at)
-           VALUES (?, ?, ?, ?, 'PENDING', ?)`
-        ).bind(depId, user.id, amount, utr, now).run();
 
-        return jsonRes({ ok: true, id: depId, status: "PENDING" });
+        const depId = uid("dep");
+        const orderId = "FW" + Date.now() + Math.floor(100 + Math.random() * 900);
+        const origin = env.APP_BASE_URL ? String(env.APP_BASE_URL).replace(/\/+$/, "") : url.origin;
+        const redirectUrl = `${origin}/api/rupayex/callback?order_id=${encodeURIComponent(orderId)}`;
+
+        const apiRes = await callRupayex(env, "/create-order", {
+          method: "POST",
+          formData: {
+            user_token: getRupayexToken(env),
+            amount: String(amount),
+            order_id: orderId,
+            redirect_url: redirectUrl,
+            customer_mobile: user.phone,
+            remark: `FieWin deposit ${user.phone}`,
+          },
+        });
+
+        const payUrl = apiRes?.payment_url || apiRes?.url || apiRes?.data?.payment_url || apiRes?.data?.url || "";
+        const now = Date.now();
+
+        await env.DB.prepare(
+          `INSERT INTO deposits (id, user_id, amount, gateway, gateway_order_id, status, credited, created_at)
+           VALUES (?, ?, ?, 'RUPAYEX', ?, 'PENDING', 0, ?)`
+        ).bind(depId, user.id, amount, orderId, now).run();
+
+        return jsonRes({
+          ok: true,
+          id: depId,
+          order_id: orderId,
+          payment_url: payUrl,
+          raw: apiRes,
+        });
       }
 
+      // Verify & Sync Rupayex Order Status
+      if (path === "/api/wallet/deposit/verify" && request.method === "POST") {
+        if (!user) return jsonRes({ error: "Unauthorized" }, 401);
+        const body = await request.json();
+        const orderId = String(body.order_id || "").trim();
+        if (!orderId) return jsonRes({ error: "order_id required" }, 400);
+
+        const dep = await env.DB.prepare(
+          `SELECT * FROM deposits WHERE gateway_order_id = ? AND user_id = ?`
+        ).bind(orderId, user.id).first();
+        if (!dep) return jsonRes({ error: "Deposit order nahi mila" }, 404);
+
+        const stRes = await callRupayex(env, "/order-status", {
+          method: "GET",
+          params: { user_token: getRupayexToken(env), order_id: orderId },
+        });
+
+        const payStatus = String(stRes?.payment_status || stRes?.status || "PENDING").toUpperCase();
+        const utrVal = String(stRes?.utr || "").trim();
+        const now = Date.now();
+
+        if (payStatus === "SUCCESS" || payStatus === "PAID") {
+          await finalizeDepositSuccess(env, dep, utrVal, now);
+        } else if (payStatus === "FAILED" || payStatus === "REJECTED") {
+          await env.DB.prepare(
+            `UPDATE deposits SET status = ?, reviewed_at = ? WHERE id = ? AND credited = 0`
+          ).bind(payStatus, now, dep.id).run();
+        }
+
+        const updatedUser = await env.DB.prepare(`SELECT wallet_balance, wager_required FROM users WHERE id = ?`).bind(user.id).first();
+        return jsonRes({
+          ok: true,
+          order_id: orderId,
+          payment_status: payStatus,
+          utr: utrVal,
+          balance: roundMoney(updatedUser?.wallet_balance),
+          wager_required: roundMoney(updatedUser?.wager_required),
+        });
+      }
+
+      // Create Rupayex Payout (UPI or Bank) + Instant Atomic Wallet Lock
       if (path === "/api/wallet/withdraw" && request.method === "POST") {
         if (!user) return jsonRes({ error: "Unauthorized" }, 401);
         const body = await request.json();
         const amount = roundMoney(body.amount || 0);
+        const method = String(body.method || "upi").toLowerCase() === "bank" ? "bank" : "upi";
+        const accountHolder = String(body.account_holder || user.name || "Player").trim();
         const upiId = String(body.upi_id || "").trim();
+        const accountNumber = String(body.account_number || "").trim();
+        const ifscCode = String(body.ifsc_code || "").trim().toUpperCase();
+        const bankName = String(body.bank_name || "").trim();
+
         const minWith = Number(env.MIN_WITHDRAW || 200);
         if (!Number.isFinite(amount) || amount < minWith) {
           return jsonRes({ error: `Minimum withdraw ₹${minWith} hai` }, 400);
         }
-        if (!/^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$/.test(upiId)) {
-          return jsonRes({ error: "Valid UPI ID dalein (e.g. name@ybl)" }, 400);
+        if (method === "upi") {
+          if (!/^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$/.test(upiId)) {
+            return jsonRes({ error: "Valid UPI ID dalein (e.g. name@ybl)" }, 400);
+          }
+        } else {
+          if (!/^\d{8,22}$/.test(accountNumber) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode) || !bankName) {
+            return jsonRes({ error: "Bank method ke liye Account Number, IFSC, aur Bank Name sahi dalein" }, 400);
+          }
         }
         if (roundMoney(user.wager_required) > 0) {
           return jsonRes({ error: `Withdraw se pehle ₹${roundMoney(user.wager_required)} ka gameplay turnover poora karein` }, 400);
         }
         const pendingWd = await env.DB.prepare(
-          `SELECT id FROM withdrawals WHERE user_id = ? AND status = 'PENDING'`
+          `SELECT id FROM withdrawals WHERE user_id = ? AND status IN ('PENDING', 'APPROVED', 'PROCESSING')`
         ).bind(user.id).first();
         if (pendingWd) {
-          return jsonRes({ error: "Aapki ek withdrawal request already PENDING hai" }, 400);
+          return jsonRes({ error: "Aapki ek withdrawal request already process mein hai" }, 400);
         }
 
         const debited = await debitWalletAtomic(env, user.id, amount);
@@ -585,19 +792,98 @@ export default {
           return jsonRes({ error: "Insufficient wallet balance" }, 400);
         }
 
-        const now = Date.now();
         const wdId = uid("wd");
+        const payoutId = "PO" + Date.now() + Math.floor(100 + Math.random() * 900);
+        const now = Date.now();
+
+        let gwRes;
+        try {
+          gwRes = await callRupayex(env, "/create-payout", {
+            method: "POST",
+            formData: {
+              user_token: getRupayexToken(env),
+              amount: String(amount),
+              method,
+              account_holder: accountHolder,
+              account_number: method === "bank" ? accountNumber : "",
+              ifsc_code: method === "bank" ? ifscCode : "",
+              bank_name: method === "bank" ? bankName : "",
+              upi_id: method === "upi" ? upiId : "",
+              payout_id: payoutId,
+            },
+          });
+        } catch (gwErr) {
+          await creditWallet(env, user.id, amount, "REFUND", "WALLET", `Rupayex payout failed: ${gwErr.message}`, now);
+          return jsonRes({ error: `Payout gateway error: ${gwErr.message}` }, 502);
+        }
+
+        const returnedPayoutId = String(gwRes?.data?.payout_id || gwRes?.payout_id || payoutId);
+        const gwStatus = String(gwRes?.data?.status || gwRes?.status || "PENDING").toUpperCase();
+
         await env.DB.prepare(
-          `INSERT INTO withdrawals (id, user_id, amount, upi_id, status, created_at)
-           VALUES (?, ?, ?, ?, 'PENDING', ?)`
-        ).bind(wdId, user.id, amount, upiId, now).run();
+          `INSERT INTO withdrawals (id, user_id, amount, method, account_holder, upi_id, account_number, ifsc_code, bank_name, gateway, gateway_payout_id, status, refunded, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RUPAYEX', ?, ?, 0, ?)`
+        ).bind(
+          wdId, user.id, amount, method, accountHolder,
+          method === "upi" ? upiId : null,
+          method === "bank" ? accountNumber : null,
+          method === "bank" ? ifscCode : null,
+          method === "bank" ? bankName : null,
+          returnedPayoutId, gwStatus, now
+        ).run();
 
         await env.DB.prepare(
           `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
            VALUES (?, ?, 'WITHDRAW', 'WALLET', ?, ?, ?, ?)`
-        ).bind(wdId, user.id, -amount, debited.balance, `Withdraw request to ${upiId}`, now).run();
+        ).bind(wdId, user.id, -amount, debited.balance, `Payout ${returnedPayoutId} (${method})`, now).run();
 
-        return jsonRes({ ok: true, id: wdId, balance: debited.balance });
+        if (gwStatus === "REJECTED" || gwStatus === "FAILED") {
+          const wdRow = await env.DB.prepare(`SELECT * FROM withdrawals WHERE id = ?`).bind(wdId).first();
+          await refundFailedPayout(env, wdRow, now);
+        }
+
+        return jsonRes({
+          ok: true,
+          id: wdId,
+          payout_id: returnedPayoutId,
+          status: gwStatus,
+          balance: debited.balance,
+        });
+      }
+
+      // Check Payout Status
+      if (path === "/api/wallet/withdraw/status" && request.method === "GET") {
+        if (!user) return jsonRes({ error: "Unauthorized" }, 401);
+        const payoutId = String(url.searchParams.get("payout_id") || "").trim();
+        if (!payoutId) return jsonRes({ error: "payout_id required" }, 400);
+
+        const wd = await env.DB.prepare(
+          `SELECT * FROM withdrawals WHERE gateway_payout_id = ? AND user_id = ?`
+        ).bind(payoutId, user.id).first();
+        if (!wd) return jsonRes({ error: "Payout record nahi mila" }, 404);
+
+        const stRes = await callRupayex(env, "/payout-status", {
+          method: "GET",
+          params: { user_token: getRupayexToken(env), payout_id: payoutId },
+        });
+        const newStatus = String(stRes?.data?.status || stRes?.status || wd.status).toUpperCase();
+        const now = Date.now();
+
+        await env.DB.prepare(
+          `UPDATE withdrawals SET status = ?, reviewed_at = ? WHERE id = ?`
+        ).bind(newStatus, now, wd.id).run();
+
+        if (newStatus === "REJECTED" || newStatus === "FAILED") {
+          await refundFailedPayout(env, { ...wd, status: newStatus }, now);
+        }
+
+        const u = await env.DB.prepare(`SELECT wallet_balance FROM users WHERE id = ?`).bind(user.id).first();
+        return jsonRes({
+          ok: true,
+          payout_id: payoutId,
+          status: newStatus,
+          balance: roundMoney(u?.wallet_balance),
+        });
       }
 
       if (path === "/api/wingo/state" && request.method === "GET") {
@@ -786,6 +1072,7 @@ export default {
         });
       }
 
+      // Admin APIs
       if (path.startsWith("/api/admin/")) {
         const pin = request.headers.get("X-Admin-Pin") || "";
         if (!env.ADMIN_PIN || !pin || pin !== String(env.ADMIN_PIN)) {
@@ -801,87 +1088,74 @@ export default {
           ).all();
           const pendingWd = await env.DB.prepare(
             `SELECT w.*, u.phone, u.name FROM withdrawals w JOIN users u ON w.user_id = u.id
-             WHERE w.status = 'PENDING' ORDER BY w.created_at DESC`
+             WHERE w.status IN ('PENDING', 'APPROVED', 'PROCESSING') ORDER BY w.created_at DESC`
           ).all();
           const usersRes = await env.DB.prepare(
             `SELECT id, phone, name, invite_code, wallet_balance, commission_balance, wager_required, created_at
              FROM users ORDER BY created_at DESC LIMIT 50`
           ).all();
 
+          let gatewayBalance = null;
+          if (getRupayexToken(env)) {
+            try {
+              const balRes = await callRupayex(env, "/wallet-balance", {
+                method: "GET",
+                params: { user_token: getRupayexToken(env) },
+              });
+              gatewayBalance = balRes?.balance ?? balRes?.data?.balance ?? null;
+            } catch (_) {}
+          }
+
           return jsonRes({
             round1M: s1.activeRound,
             round3M: s3.activeRound,
+            gatewayBalance,
             pendingDeposits: pendingDep.results || [],
             pendingWithdrawals: pendingWd.results || [],
             users: usersRes.results || [],
           });
         }
 
-        if (path === "/api/admin/deposit/action" && request.method === "POST") {
+        if (path === "/api/admin/deposit/sync" && request.method === "POST") {
           const body = await request.json();
-          const id = String(body.id || "");
-          const action = String(body.action || "").toUpperCase();
-          const dep = await env.DB.prepare(`SELECT * FROM deposits WHERE id = ? AND status = 'PENDING'`).bind(id).first();
-          if (!dep) return jsonRes({ error: "Pending deposit nahi mila" }, 404);
+          const orderId = String(body.order_id || "").trim();
+          if (!orderId) return jsonRes({ error: "order_id required" }, 400);
+          const dep = await env.DB.prepare(`SELECT * FROM deposits WHERE gateway_order_id = ?`).bind(orderId).first();
+          if (!dep) return jsonRes({ error: "Order not found" }, 404);
 
+          const stRes = await callRupayex(env, "/order-status", {
+            method: "GET",
+            params: { user_token: getRupayexToken(env), order_id: orderId },
+          });
+          const st = String(stRes?.payment_status || stRes?.status || "PENDING").toUpperCase();
+          const utrVal = String(stRes?.utr || "").trim();
           const now = Date.now();
-          if (action === "APPROVE") {
-            const upd = await env.DB.prepare(
-              `UPDATE deposits SET status = 'APPROVED', reviewed_at = ? WHERE id = ? AND status = 'PENDING'`
-            ).bind(now, id).run();
-            if (!upd.meta || upd.meta.changes < 1) return jsonRes({ error: "Already processed" }, 409);
-
-            const amt = roundMoney(dep.amount);
-            const wagerAdd = roundMoney(amt * Number(env.WAGER_MULTIPLIER || 1));
-            await env.DB.prepare(
-              `UPDATE users SET wager_required = ROUND(wager_required + ?, 2) WHERE id = ?`
-            ).bind(wagerAdd, dep.user_id).run();
-
-            await creditWallet(env, dep.user_id, amt, "DEPOSIT", "WALLET", `UTR ${dep.utr} approved`, now);
-
-            const u = await env.DB.prepare(`SELECT referred_by FROM users WHERE id = ?`).bind(dep.user_id).first();
-            const bonusPct = Number(env.REFERRAL_DEPOSIT_BONUS_PCT || 5);
-            if (u?.referred_by && bonusPct > 0) {
-              const refBonus = roundMoney((amt * bonusPct) / 100);
-              if (refBonus > 0) {
-                await env.DB.prepare(
-                  `UPDATE users SET commission_balance = ROUND(commission_balance + ?, 2) WHERE id = ?`
-                ).bind(refBonus, u.referred_by).run();
-              }
-            }
-          } else if (action === "REJECT") {
-            await env.DB.prepare(
-              `UPDATE deposits SET status = 'REJECTED', reviewed_at = ? WHERE id = ? AND status = 'PENDING'`
-            ).bind(now, id).run();
-          } else {
-            return jsonRes({ error: "Invalid action" }, 400);
+          if (st === "SUCCESS" || st === "PAID") {
+            await finalizeDepositSuccess(env, dep, utrVal, now);
+          } else if (st === "FAILED" || st === "REJECTED") {
+            await env.DB.prepare(`UPDATE deposits SET status = ?, reviewed_at = ? WHERE id = ? AND credited = 0`).bind(st, now, dep.id).run();
           }
-          return jsonRes({ ok: true });
+          return jsonRes({ ok: true, status: st, utr: utrVal });
         }
 
-        if (path === "/api/admin/withdraw/action" && request.method === "POST") {
+        if (path === "/api/admin/withdraw/sync" && request.method === "POST") {
           const body = await request.json();
-          const id = String(body.id || "");
-          const action = String(body.action || "").toUpperCase();
-          const wd = await env.DB.prepare(`SELECT * FROM withdrawals WHERE id = ? AND status = 'PENDING'`).bind(id).first();
-          if (!wd) return jsonRes({ error: "Pending withdrawal nahi mila" }, 404);
+          const payoutId = String(body.payout_id || "").trim();
+          if (!payoutId) return jsonRes({ error: "payout_id required" }, 400);
+          const wd = await env.DB.prepare(`SELECT * FROM withdrawals WHERE gateway_payout_id = ?`).bind(payoutId).first();
+          if (!wd) return jsonRes({ error: "Payout not found" }, 404);
 
+          const stRes = await callRupayex(env, "/payout-status", {
+            method: "GET",
+            params: { user_token: getRupayexToken(env), payout_id: payoutId },
+          });
+          const st = String(stRes?.data?.status || stRes?.status || wd.status).toUpperCase();
           const now = Date.now();
-          if (action === "PAID") {
-            await env.DB.prepare(
-              `UPDATE withdrawals SET status = 'PAID', reviewed_at = ? WHERE id = ? AND status = 'PENDING'`
-            ).bind(now, id).run();
-          } else if (action === "REJECT") {
-            const upd = await env.DB.prepare(
-              `UPDATE withdrawals SET status = 'REJECTED', reviewed_at = ? WHERE id = ? AND status = 'PENDING'`
-            ).bind(now, id).run();
-            if (!upd.meta || upd.meta.changes < 1) return jsonRes({ error: "Already processed" }, 409);
-
-            await creditWallet(env, wd.user_id, roundMoney(wd.amount), "REFUND", "WALLET", `Withdraw rejected & refunded`, now);
-          } else {
-            return jsonRes({ error: "Invalid action" }, 400);
+          await env.DB.prepare(`UPDATE withdrawals SET status = ?, reviewed_at = ? WHERE id = ?`).bind(st, now, wd.id).run();
+          if (st === "REJECTED" || st === "FAILED") {
+            await refundFailedPayout(env, { ...wd, status: st }, now);
           }
-          return jsonRes({ ok: true });
+          return jsonRes({ ok: true, status: st });
         }
 
         if (path === "/api/admin/round/set-result" && request.method === "POST") {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FieWin — Real Card, Casino, Slots & Parity Game</title>
+  <title>FieWin — Rupayex Wallet, Card, Casino, Slots & Parity</title>
   <style>
     :root {
       --bg: #090d16; --card: #121929; --card-2: #192238; --text: #f8fafc; --muted: #94a3b8;
@@ -49,7 +49,7 @@
     .num-btn { padding: 10px; border-radius: 10px; font-weight: 800; font-size: 15px; border: 1px solid var(--border); background: var(--card-2); color: #fff; cursor: pointer; }
     .chip { padding: 6px 10px; border-radius: 8px; background: var(--card-2); border: 1px solid var(--border); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
     .chip.active { background: var(--gold); color: #090d16; }
-    input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: #fff; font-size: 14px; outline: none; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: #fff; font-size: 14px; outline: none; }
     .history-dot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 11px; font-weight: 800; color: #fff; }
     .dot-green { background: var(--green); } .dot-red { background: var(--red); } .dot-violet { background: var(--violet); }
     .game-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -65,7 +65,7 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
     .modal-backdrop.open { display: flex; }
     .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 440px; padding: 16px; max-height: 90vh; overflow-y: auto; }
-    .list-item { padding: 9px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .list-item { padding: 9px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
     .list-item:last-child { border-bottom: none; }
     .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); font-size: 13px; font-weight: 600; z-index: 99; display: none; }
     .stat-box { background: var(--card-2); padding: 12px; border-radius: 12px; flex: 1; text-align: center; }
@@ -245,9 +245,9 @@
 
     <div id="tab-wallet" class="card" style="display:none;">
       <div class="muted" style="margin-bottom:8px;">Turnover Remaining for Withdraw: <strong id="wagerLeft" style="color:#fde047;">₹0.00</strong></div>
-      <div class="section-title"><span>Deposits (UTR)</span></div>
+      <div class="section-title"><span>Rupayex Deposit Orders</span></div>
       <div id="depositList"><div class="muted">Login to view deposits</div></div>
-      <div class="section-title mt-3"><span>Withdrawals</span></div>
+      <div class="section-title mt-3"><span>Rupayex Payouts</span></div>
       <div id="withdrawList"><div class="muted">Login to view withdrawals</div></div>
       <div class="section-title mt-3"><span>Ledger</span></div>
       <div id="txList"><div class="muted">Login to view transactions</div></div>
@@ -278,29 +278,51 @@
     </div>
   </div>
 
+  <!-- Rupayex Deposit Modal -->
   <div class="modal-backdrop" id="depositModal">
     <div class="modal">
       <div class="section-title">
-        <span>FieWin Deposit (UPI + UTR)</span>
+        <span>Deposit via Rupayex Gateway</span>
         <button class="btn btn-ghost" style="padding:4px 8px;" onclick="closeModal('depositModal')">X</button>
       </div>
-      <p class="muted">UPI ID: <strong id="upiDisplay" style="color:#fff;">merchant@okaxis</strong></p>
-      <div class="mt-2" style="text-align:center;"><img id="qrImg" alt="UPI QR" style="width:180px;height:180px;border-radius:12px;background:#fff;padding:6px;" /></div>
-      <div class="mt-2"><label class="muted">Amount (₹)</label><input type="number" id="depAmount" value="100" min="100" onchange="updateQr()" /></div>
-      <div class="mt-2"><label class="muted">12-Digit UTR / Reference Number</label><input type="text" id="depUtr" placeholder="Enter UTR after payment" /></div>
-      <button class="btn btn-green mt-3" style="width:100%;" onclick="submitDeposit()">Submit Deposit Request</button>
+      <div class="mt-2"><label class="muted">Amount (₹100 - ₹1,00,000)</label><input type="number" id="depAmount" value="100" min="100" max="100000" /></div>
+      <button class="btn btn-green mt-3" style="width:100%;" onclick="createRupayexDeposit()">Pay via Rupayex</button>
+      <div id="depOrderBox" class="mt-3" style="display:none;background:var(--card-2);padding:10px;border-radius:10px;">
+        <div class="muted">Order ID: <strong id="activeOrderId" style="color:#fff;">--</strong></div>
+        <div class="row mt-2">
+          <a id="payLinkBtn" href="#" target="_blank" class="btn btn-gold" style="text-decoration:none;">Open Payment Page</a>
+          <button class="btn btn-ghost" onclick="verifyRupayexOrder()">Check Status</button>
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- Rupayex Payout Withdraw Modal -->
   <div class="modal-backdrop" id="withdrawModal">
     <div class="modal">
       <div class="section-title">
-        <span>FieWin Withdraw to UPI</span>
+        <span>Withdraw via Rupayex Payout</span>
         <button class="btn btn-ghost" style="padding:4px 8px;" onclick="closeModal('withdrawModal')">X</button>
       </div>
+      <div class="mt-2">
+        <label class="muted">Payout Method</label>
+        <select id="wdMethod" onchange="toggleWdMethod()">
+          <option value="upi">UPI Transfer</option>
+          <option value="bank">Bank Transfer</option>
+        </select>
+      </div>
       <div class="mt-2"><label class="muted">Amount (₹)</label><input type="number" id="wdAmount" value="200" min="200" /></div>
-      <div class="mt-2"><label class="muted">Your UPI ID</label><input type="text" id="wdUpi" placeholder="yourname@okaxis" /></div>
-      <button class="btn btn-gold mt-3" style="width:100%;" onclick="submitWithdraw()">Request Withdrawal</button>
+      <div class="mt-2"><label class="muted">Account Holder Name</label><input type="text" id="wdHolder" placeholder="Full Name" /></div>
+      <div id="wdUpiFields" class="mt-2">
+        <label class="muted">UPI ID</label>
+        <input type="text" id="wdUpi" placeholder="yourname@okaxis" />
+      </div>
+      <div id="wdBankFields" style="display:none;">
+        <div class="mt-2"><label class="muted">Account Number</label><input type="text" id="wdAccNum" placeholder="Bank Account Number" /></div>
+        <div class="mt-2"><label class="muted">IFSC Code</label><input type="text" id="wdIfsc" placeholder="SBIN0001234" /></div>
+        <div class="mt-2"><label class="muted">Bank Name</label><input type="text" id="wdBankName" placeholder="State Bank of India" /></div>
+      </div>
+      <button class="btn btn-gold mt-3" style="width:100%;" onclick="submitWithdraw()">Submit Payout Request</button>
     </div>
   </div>
 
@@ -310,9 +332,10 @@
     const API_BASE = window.API_BASE || "";
     let token = localStorage.getItem("fiewin_token") || "";
     let user = JSON.parse(localStorage.getItem("fiewin_user") || "null");
-    let config = { upi_id: "merchant@okaxis", min_deposit: 100, min_withdraw: 200 };
+    let config = { min_deposit: 100, min_withdraw: 200 };
     let wingoMode = "1M", currentStake = 10, roundEndTime = 0, clockOffset = 0;
     let casGame = null, casChoice = "", crdGame = null, authMode = "login";
+    let lastCreatedOrderId = "";
 
     function toast(msg) {
       const el = document.getElementById("toast");
@@ -320,8 +343,18 @@
       clearTimeout(window._t);
       window._t = setTimeout(() => (el.style.display = "none"), 2800);
     }
-    function openModal(id) { if (id === "depositModal") updateQr(); document.getElementById(id).classList.add("open"); }
+    function openModal(id) {
+      if (id === "withdrawModal" && user?.name && !document.getElementById("wdHolder").value) {
+        document.getElementById("wdHolder").value = user.name;
+      }
+      document.getElementById(id).classList.add("open");
+    }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function toggleWdMethod() {
+      const m = document.getElementById("wdMethod").value;
+      document.getElementById("wdUpiFields").style.display = m === "upi" ? "block" : "none";
+      document.getElementById("wdBankFields").style.display = m === "bank" ? "block" : "none";
+    }
     function openAuthModal(mode) {
       authMode = mode;
       document.getElementById("authTitle").textContent = mode === "login" ? "Login to FieWin" : "Join FieWin";
@@ -392,31 +425,70 @@
         toast("Welcome to FieWin!"); loadWingoState();
       } catch (e) { toast(e.message); }
     }
-    function updateQr() {
-      const amt = Number(document.getElementById("depAmount").value || config.min_deposit);
-      const upiUrl = `upi://pay?pa=${encodeURIComponent(config.upi_id)}&pn=FieWin&am=${amt}&cu=INR`;
-      document.getElementById("upiDisplay").textContent = config.upi_id;
-      document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
-    }
-    async function submitDeposit() {
+    async function createRupayexDeposit() {
       try {
         const amount = Number(document.getElementById("depAmount").value);
-        const utr = document.getElementById("depUtr").value.trim();
-        await api("/api/wallet/deposit", { method: "POST", body: JSON.stringify({ amount, utr }) });
-        document.getElementById("depUtr").value = "";
-        closeModal("depositModal");
-        toast("Deposit submitted!"); loadWallet();
+        const res = await api("/api/wallet/deposit/create-order", {
+          method: "POST", body: JSON.stringify({ amount })
+        });
+        lastCreatedOrderId = res.order_id;
+        document.getElementById("activeOrderId").textContent = res.order_id;
+        document.getElementById("depOrderBox").style.display = "block";
+        const linkEl = document.getElementById("payLinkBtn");
+        if (res.payment_url) {
+          linkEl.href = res.payment_url;
+          linkEl.style.display = "inline-block";
+          window.open(res.payment_url, "_blank");
+        } else {
+          linkEl.style.display = "none";
+        }
+        toast(`Order ${res.order_id} created`);
+        loadWallet();
+      } catch (e) { toast(e.message); }
+    }
+    async function verifyRupayexOrder(orderIdOverride = "") {
+      try {
+        const oid = orderIdOverride || lastCreatedOrderId;
+        if (!oid) return toast("Order ID nahi mila");
+        const res = await api("/api/wallet/deposit/verify", {
+          method: "POST", body: JSON.stringify({ order_id: oid })
+        });
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI();
+        toast(`Status: ${res.payment_status}`);
+        loadWallet();
+      } catch (e) { toast(e.message); }
+    }
+    async function checkPayoutStatus(payoutId) {
+      try {
+        const res = await api(`/api/wallet/withdraw/status?payout_id=${encodeURIComponent(payoutId)}`);
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI();
+        toast(`Payout Status: ${res.status}`);
+        loadWallet();
       } catch (e) { toast(e.message); }
     }
     async function submitWithdraw() {
       try {
         const amount = Number(document.getElementById("wdAmount").value);
+        const method = document.getElementById("wdMethod").value;
+        const account_holder = document.getElementById("wdHolder").value.trim();
         const upi_id = document.getElementById("wdUpi").value.trim();
-        const res = await api("/api/wallet/withdraw", { method: "POST", body: JSON.stringify({ amount, upi_id }) });
+        const account_number = document.getElementById("wdAccNum").value.trim();
+        const ifsc_code = document.getElementById("wdIfsc").value.trim();
+        const bank_name = document.getElementById("wdBankName").value.trim();
+
+        const res = await api("/api/wallet/withdraw", {
+          method: "POST",
+          body: JSON.stringify({ amount, method, account_holder, upi_id, account_number, ifsc_code, bank_name })
+        });
         user.wallet_balance = res.balance;
         localStorage.setItem("fiewin_user", JSON.stringify(user));
         renderAuthUI(); closeModal("withdrawModal");
-        toast("Withdrawal request submitted!"); loadWallet();
+        toast(`Payout ${res.payout_id} (${res.status}) submitted!`);
+        loadWallet();
       } catch (e) { toast(e.message); }
     }
     async function loadPromo() {
@@ -456,12 +528,29 @@
         localStorage.setItem("fiewin_user", JSON.stringify(user));
         renderAuthUI();
         document.getElementById("wagerLeft").textContent = `₹${Number(data.wager_required || 0).toFixed(2)}`;
+
         document.getElementById("depositList").innerHTML = (data.deposits || []).length
-          ? data.deposits.map(d => `<div class="list-item"><span>₹${d.amount} • UTR: ${d.utr}</span><strong>${d.status}</strong></div>`).join("")
+          ? data.deposits.map(d => `
+            <div class="list-item">
+              <div><strong>₹${d.amount}</strong> • <code>${d.gateway_order_id || d.id}</code>${d.utr ? ` • UTR:${d.utr}` : ""}</div>
+              <div class="row">
+                <strong>${d.status}</strong>
+                ${d.gateway_order_id && d.status === "PENDING" ? `<button class="btn btn-ghost" style="padding:4px 8px;" onclick="verifyRupayexOrder('${d.gateway_order_id}')">Verify</button>` : ""}
+              </div>
+            </div>`).join("")
           : `<div class="muted">No deposits</div>`;
+
         document.getElementById("withdrawList").innerHTML = (data.withdrawals || []).length
-          ? data.withdrawals.map(w => `<div class="list-item"><span>₹${w.amount} • ${w.upi_id}</span><strong>${w.status}</strong></div>`).join("")
+          ? data.withdrawals.map(w => `
+            <div class="list-item">
+              <div><strong>₹${w.amount}</strong> (${w.method}) • <code>${w.gateway_payout_id || w.id}</code></div>
+              <div class="row">
+                <strong>${w.status}</strong>
+                ${w.gateway_payout_id ? `<button class="btn btn-ghost" style="padding:4px 8px;" onclick="checkPayoutStatus('${w.gateway_payout_id}')">Status</button>` : ""}
+              </div>
+            </div>`).join("")
           : `<div class="muted">No withdrawals</div>`;
+
         document.getElementById("txList").innerHTML = (data.transactions || []).length
           ? data.transactions.map(t => `<div class="list-item"><span>${t.game} • ${t.type}</span><strong>${t.amount >= 0 ? "+" : ""}₹${t.amount}</strong></div>`).join("")
           : `<div class="muted">No transactions</div>`;
