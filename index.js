@@ -397,9 +397,11 @@ async function ensureAndSettleWingo(env, mode = "1M") {
 
     const winCol = getColourForNumber(winNum);
     const winSize = getSizeForNumber(winNum);
-    await env.DB.prepare(
-      `UPDATE wingo_rounds SET status = 'SETTLED', winning_number = ?, winning_colour = ?, winning_size = ? WHERE id = ?`
+    // Claim this round exactly once; concurrent state/bet requests cannot settle or pay it twice.
+    const roundClaim = await env.DB.prepare(
+      `UPDATE wingo_rounds SET status = 'SETTLED', winning_number = ?, winning_colour = ?, winning_size = ? WHERE id = ? AND status = 'BETTING'`
     ).bind(winNum, winCol, winSize, r.id).run();
+    if (!roundClaim.meta || roundClaim.meta.changes !== 1) continue;
 
     const pendingBetsRes = await env.DB.prepare(
       `SELECT * FROM wingo_bets WHERE round_id = ? AND status = 'PENDING'`
@@ -408,9 +410,10 @@ async function ensureAndSettleWingo(env, mode = "1M") {
     for (const bet of (pendingBetsRes.results || [])) {
       const payout = calculateWingoPayout(bet.bet_type, bet.bet_value, Number(bet.amount), winNum, winCol, winSize);
       const status = payout > 0 ? "WON" : "LOST";
-      await env.DB.prepare(
-        `UPDATE wingo_bets SET payout = ?, status = ? WHERE id = ?`
+      const betClaim = await env.DB.prepare(
+        `UPDATE wingo_bets SET payout = ?, status = ? WHERE id = ? AND status = 'PENDING'`
       ).bind(payout, status, bet.id).run();
+      if (!betClaim.meta || betClaim.meta.changes !== 1) continue;
 
       if (payout > 0) {
         await creditWallet(
