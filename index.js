@@ -955,6 +955,26 @@ export default {
         const payoutId = "PO" + Date.now() + 100 + secureRandomInt(900);
         const now = Date.now();
 
+        // Persist the payout intent before contacting the gateway. A network timeout
+        // is ambiguous: the provider may have accepted the payout, so keep it PROCESSING
+        // and reconcile by payout_id instead of immediately refunding the user.
+        await env.DB.prepare(
+          `INSERT INTO withdrawals (id, user_id, amount, method, account_holder, upi_id, account_number, ifsc_code, bank_name, gateway, gateway_payout_id, status, refunded, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RUPAYEX', ?, 'PROCESSING', 0, ?)`
+        ).bind(
+          wdId, user.id, amount, method, accountHolder,
+          method === "upi" ? upiId : null,
+          method === "bank" ? accountNumber : null,
+          method === "bank" ? ifscCode : null,
+          method === "bank" ? bankName : null,
+          payoutId, now
+        ).run();
+
+        await env.DB.prepare(
+          `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
+           VALUES (?, ?, 'WITHDRAW', 'WALLET', ?, ?, ?, ?)`
+        ).bind(wdId, user.id, -amount, debited.balance, `Payout ${payoutId} (${method})`, now).run();
+
         let gwRes;
         try {
           gwRes = await callRupayex(env, "/create-payout", {
@@ -972,29 +992,24 @@ export default {
             },
           });
         } catch (gwErr) {
-          await creditWallet(env, user.id, amount, "REFUND", "WALLET", `Rupayex payout failed: ${gwErr.message}`, now);
-          return jsonRes({ error: `Payout gateway error: ${gwErr.message}` }, 502);
+          // Keep funds reserved while provider status is uncertain; automatic refund here
+          // could pay the user back even if the provider actually accepted the payout.
+          return jsonRes({
+            ok: true,
+            id: wdId,
+            payout_id: payoutId,
+            status: "PROCESSING",
+            message: "Payout status confirm ho raha hai. Dobara withdrawal submit na karein; status check karein.",
+          }, 202);
         }
 
         const returnedPayoutId = String(gwRes?.data?.payout_id || gwRes?.payout_id || payoutId);
         const gwStatus = String(gwRes?.data?.status || gwRes?.status || "PENDING").toUpperCase();
 
         await env.DB.prepare(
-          `INSERT INTO withdrawals (id, user_id, amount, method, account_holder, upi_id, account_number, ifsc_code, bank_name, gateway, gateway_payout_id, status, refunded, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RUPAYEX', ?, ?, 0, ?)`
-        ).bind(
-          wdId, user.id, amount, method, accountHolder,
-          method === "upi" ? upiId : null,
-          method === "bank" ? accountNumber : null,
-          method === "bank" ? ifscCode : null,
-          method === "bank" ? bankName : null,
-          returnedPayoutId, gwStatus, now
-        ).run();
-
-        await env.DB.prepare(
-          `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
-           VALUES (?, ?, 'WITHDRAW', 'WALLET', ?, ?, ?, ?)`
-        ).bind(wdId, user.id, -amount, debited.balance, `Payout ${returnedPayoutId} (${method})`, now).run();
+          `UPDATE withdrawals SET gateway_payout_id = ?, status = ?, reviewed_at = ?
+           WHERE id = ? AND status = 'PROCESSING'`
+        ).bind(returnedPayoutId, gwStatus, now, wdId).run();
 
         if (gwStatus === "REJECTED" || gwStatus === "FAILED") {
           const wdRow = await env.DB.prepare(`SELECT * FROM withdrawals WHERE id = ?`).bind(wdId).first();
