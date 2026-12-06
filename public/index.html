@@ -534,11 +534,20 @@
         <div class="row" style="justify-content:space-between;align-items:center"><div><div class="muted">CURRENT LEVEL</div><strong id="vipCurrent" style="font-size:26px;color:#f2c45c">VIP 0</strong></div><div style="text-align:right"><div class="muted">MY EXPERIENCE</div><strong id="vipExp" style="font-size:22px">0 EXP</strong></div></div>
         <div class="row mt-3" style="justify-content:space-between"><span class="vip-note" id="vipNextLabel">0 / 3,000 EXP</span><strong id="vipNextText" style="color:#f2c45c">3,000 EXP to VIP1</strong></div>
         <div class="vip-progress"><span id="vipProgress"></span></div>
-        <div class="vip-note mt-2">Bet ₹1 = 1 EXP. Experience will be based on eligible settled bets.</div>
+        <div class="vip-note mt-2">Bet ₹1 = 1 EXP. EXP is calculated from eligible settled bets at a 1:1 rate.</div>
       </div>
       <div class="vip-tabs"><button class="btn btn-gold" id="vipLevelsTab" onclick="showVipSection('levels')">VIP Levels</button><button class="btn btn-ghost" id="vipRulesTab" onclick="showVipSection('rules')">Rules</button><button class="btn btn-ghost" id="vipHistoryTab" onclick="showVipSection('history')">History</button></div>
       <div id="vipLevelsSection"><div class="vip-note">EXP required to reach each level</div><div class="vip-level-grid" id="vipLevelGrid"></div></div>
-      <div id="vipRulesSection" style="display:none" class="vip-note">• Bet ₹1 = 1 EXP.<br>• VIP level is determined by cumulative eligible EXP.<br>• VIP rewards, monthly rewards and rebates are not enabled in this version.<br>• VIP EXP tracking and reward settlement must be connected to verified server-side bet records before rewards can be credited.<br>• Never pay anyone to unlock a VIP level.</div>
+      <div id="vipRulesSection" style="display:none" class="vip-note"><strong>VIP Privileges — VIP Rule Description</strong><br><br>
+<strong>Upgrade standard:</strong> Experience is calculated from eligible valid bet amounts at 1:1 (₹1 valid bet = 1 EXP). VIP statistics begin at 00:00:00 on the VIP system launch date. The VIP calculation is designed to refresh every 10 minutes.<br><br>
+<strong>Upgrade order:</strong> A member can advance by only one VIP level per day when the next level requirement is met. Levels cannot be skipped.<br><br>
+<strong>Level maintenance:</strong> Within 30 days after a VIP level change, the member must meet that level's maintenance requirement. If promoted during this period, maintenance is assessed at the new level.<br><br>
+<strong>Downgrade standard:</strong> If maintenance is not met within 30 days, the applicable EXP may be deducted and the member may be downgraded if remaining EXP is insufficient. Benefits then follow the lower level.<br><br>
+<strong>Upgrade bonus:</strong> Upgrade rewards may be claimed on the VIP page after reaching a level. Each level's upgrade reward is limited to once per member.<br><br>
+<strong>Monthly reward:</strong> The highest eligible VIP monthly reward may be claimed once per month. Rewards do not accumulate; unclaimed rewards refresh on the next settlement day. When a higher monthly reward is claimed, the lower monthly reward already earned that month is deducted from it.<br><br>
+<strong>Real-time rebate:</strong> Rebate rates are intended to vary by VIP level and eligible game activity.<br><br>
+<strong>Safe:</strong> Additional safe-deposit benefits may vary by VIP level.<br><br>
+<em>Notice: EXP calculation is being connected to verified settled bets. Upgrade scheduling, maintenance deductions, reward claims, rebates and safe benefits are not active until their server-side accounting and terms are implemented. No reward is promised or credited by this information screen.</em></div>
       <div id="vipHistorySection" style="display:none" class="vip-note">VIP reward history is not available yet. No VIP reward has been credited through this screen.</div>
     </div>
   </div>
@@ -826,9 +835,9 @@
         b.className="btn "+(k===section?"btn-gold":"btn-ghost");
       });
     }
-    function openVip(){
+    async function openVip(){
       if(!(token&&user)){openAuthModal("login");return;}
-      const exp=Math.max(0,Number(user.vip_exp||0));
+      let exp=0;\n      try { const summary=await api("/api/vip/summary"); exp=Math.max(0,Number(summary.exp||0)); document.getElementById("vipHistorySection").innerHTML=summary.history?.length?summary.history.map(x=>`<div style="padding:8px 0;border-bottom:1px solid #333"><strong>₹${Number(x.amount).toLocaleString("en-IN")}</strong> · ${x.game||"Game"}<br><small>${new Date(Number(x.created_at)).toLocaleString()}</small></div>`).join(""):"No eligible settled bets yet."; } catch(e) { toast(e.message||"VIP EXP load failed"); }
       let level=0; for(let i=0;i<VIP_THRESHOLDS.length;i++){if(exp>=VIP_THRESHOLDS[i])level=i+1;else break;}
       const next=VIP_THRESHOLDS[level]||null, previous=level?VIP_THRESHOLDS[level-1]:0;
       document.getElementById("vipCurrent").textContent="VIP "+level;
