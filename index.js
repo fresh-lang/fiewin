@@ -1483,8 +1483,8 @@ export default {
         }
         await env.DB.prepare("DELETE FROM admin_login_limits WHERE ip_hash = ?").bind(ipHash).run();
         const token = randomHex(32);
-        await env.DB.prepare("INSERT INTO admin_sessions (token, expires_at, created_at) VALUES (?, ?, ?)").bind(token, now + 30 * 60 * 1000, now).run();
-        return jsonRes({ ok: true, token, expires_at: now + 30 * 60 * 1000 });
+        await env.DB.prepare("INSERT INTO admin_sessions (token, expires_at, created_at) VALUES (?, ?, ?)").bind(token, now + 12 * 60 * 60 * 1000, now).run();
+        return jsonRes({ ok: true, token, expires_at: now + 12 * 60 * 60 * 1000 });
       }
 
       // All remaining admin endpoints require a server-side expiring session.
@@ -1493,6 +1493,7 @@ export default {
         if (!sessionToken || sessionToken.length !== 64) return jsonRes({ error: "Admin session expired. Login again." }, 401);
         const adminSession = await env.DB.prepare("SELECT token FROM admin_sessions WHERE token = ? AND expires_at > ?").bind(sessionToken, Date.now()).first();
         if (!adminSession) return jsonRes({ error: "Admin session expired. Login again." }, 401);
+        await env.DB.prepare("UPDATE admin_sessions SET expires_at = ? WHERE token = ?").bind(Date.now() + 12 * 60 * 60 * 1000, sessionToken).run();
         if (path === "/api/admin/logout" && request.method === "POST") {
           await env.DB.prepare("DELETE FROM admin_sessions WHERE token = ?").bind(sessionToken).run();
           return jsonRes({ ok: true });
