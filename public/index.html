@@ -847,7 +847,7 @@
       document.getElementById("vipNextText").textContent=next?(next-exp).toLocaleString("en-IN")+" EXP to VIP"+(level+1):"VIP10 achieved";
       document.getElementById("vipProgress").style.width=next?Math.min(100,Math.max(0,(exp-previous)/(next-previous)*100))+"%":"100%";
       document.getElementById("vipLevelGrid").innerHTML=VIP_THRESHOLDS.map((n,i)=>'<div class="vip-level '+(level===i+1?'current':'')+'"><strong>VIP '+(i+1)+'</strong><small>'+n.toLocaleString("en-IN")+' EXP required</small></div>').join("");
-      showVipSection("levels");document.getElementById("vipModal").classList.add("open");
+      showVipSection("levels");document.getElementById("vipModal").classList.add("open");\n      if(!window.vipRefreshTimer){window.vipRefreshTimer=setInterval(()=>{const m=document.getElementById("vipModal");if(m&&m.classList.contains("open"))openVip();},600000);}
     }
 
     function openService(name) {
