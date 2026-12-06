@@ -390,13 +390,22 @@
     </div>
 
     <div id="tab-wallet" class="card" style="display:none;">
-      <div class="muted" style="margin-bottom:8px;">Turnover Remaining for Withdraw: <strong id="wagerLeft" style="color:#fde047;">₹0.00</strong></div>
-      <div class="section-title"><span>Rupayex Deposit Orders</span></div>
-      <div id="depositList"><div class="muted">Login to view deposits</div></div>
-      <div class="section-title mt-3"><span>Rupayex Payouts</span></div>
-      <div id="withdrawList"><div class="muted">Login to view withdrawals</div></div>
-      <div class="section-title mt-3"><span>Ledger</span></div>
-      <div id="txList"><div class="muted">Login to view transactions</div></div>
+      <div id="walletGuestGate" class="home-hero" style="display:none;">
+        <div class="home-kicker">FIEWIN WALLET</div>
+        <div class="home-title" style="font-size:22px;">Login to view your wallet</div>
+        <div class="muted">Sign in to see your real balance, deposit orders, withdrawals and transaction ledger.</div>
+        <div class="row mt-3"><button class="btn btn-gold" onclick="openAuthModal('login')">Login</button><button class="btn btn-ghost" onclick="openAuthModal('register')">Create Account</button></div>
+      </div>
+      <div id="walletMemberContent">
+        <div class="muted" style="margin-bottom:8px;">Turnover Remaining for Withdraw: <strong id="wagerLeft" style="color:#fde047;">₹0.00</strong></div>
+        <div class="section-title"><span>Rupayex Deposit Orders</span></div>
+        <div id="depositList"><div class="muted">Loading deposits…</div></div>
+        <div class="section-title mt-3"><span>Rupayex Payouts</span></div>
+        <div id="withdrawList"><div class="muted">Loading withdrawals…</div></div>
+        <div class="section-title mt-3"><span>Ledger</span></div>
+        <div id="txList"><div class="muted">Loading transactions…</div></div>
+      </div>
+    </div>
     <div id="tab-profile" class="card" style="display:none;">
       <div class="section-title"><span>My Profile</span><span class="game-badge">FIEWIN ACCOUNT</span></div>
       <div class="profile-head"><div class="profile-avatar" id="profileAvatar">G</div><div><div class="profile-name" id="profileName">Guest User</div><div class="muted" id="profilePhone">Not logged in</div></div></div>
@@ -552,6 +561,10 @@
     }
     function renderAuthUI() {
       const loggedIn = !!(token && user);
+      const walletGate = document.getElementById("walletGuestGate");
+      const walletContent = document.getElementById("walletMemberContent");
+      if (walletGate) walletGate.style.display = loggedIn ? "none" : "block";
+      if (walletContent) walletContent.style.display = loggedIn ? "block" : "none";
       document.getElementById("authActions").style.display = loggedIn ? "none" : "flex";
       document.getElementById("walletActions").style.display = loggedIn ? "flex" : "none";
       const name = loggedIn ? (user.name || "FieWin Member") : "Guest";
@@ -711,7 +724,16 @@
       } catch (e) { toast(e.message); }
     }
     async function loadWallet() {
-      if (!token) return;
+      if (!token || !user) {
+        renderAuthUI();
+        return;
+      }
+      const depositList = document.getElementById("depositList");
+      const withdrawList = document.getElementById("withdrawList");
+      const txList = document.getElementById("txList");
+      if (depositList) depositList.innerHTML = '<div class="muted">Loading deposits…</div>';
+      if (withdrawList) withdrawList.innerHTML = '<div class="muted">Loading withdrawals…</div>';
+      if (txList) txList.innerHTML = '<div class="muted">Loading transactions…</div>';
       try {
         const data = await api("/api/wallet");
         user.wallet_balance = data.balance; user.wager_required = data.wager_required;
@@ -744,7 +766,22 @@
         document.getElementById("txList").innerHTML = (data.transactions || []).length
           ? data.transactions.map(t => `<div class="list-item"><span>${t.game} • ${t.type}</span><strong>${t.amount >= 0 ? "+" : ""}₹${t.amount}</strong></div>`).join("")
           : `<div class="muted">No transactions</div>`;
-      } catch (e) {}
+      } catch (e) {
+        if (e.message === "Unauthorized") {
+          token = ""; user = null;
+          localStorage.removeItem("fiewin_token");
+          localStorage.removeItem("fiewin_user");
+          renderAuthUI();
+          if (depositList) depositList.innerHTML = '<div class="muted">Session expired. Please login again.</div>';
+          if (withdrawList) withdrawList.innerHTML = '<div class="muted">Login required to view withdrawals.</div>';
+          if (txList) txList.innerHTML = '<div class="muted">Login required to view transactions.</div>';
+        } else {
+          if (depositList) depositList.innerHTML = '<div class="muted">Could not load deposits. Please refresh and try again.</div>';
+          if (withdrawList) withdrawList.innerHTML = '<div class="muted">Could not load withdrawals. Please refresh and try again.</div>';
+          if (txList) txList.innerHTML = '<div class="muted">Could not load transactions. Please refresh and try again.</div>';
+          toast(e.message || "Wallet could not be loaded");
+        }
+      }
     }
     async function loadWingoState() {
       try {
