@@ -203,6 +203,33 @@
     .profile-name{font-size:18px;font-weight:900}.profile-stat{font-size:17px;font-weight:900;color:#ffe18a;margin-top:5px}
     .bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.nav-btn{font-size:10px;white-space:nowrap}
     @media(max-width:370px){.nav-btn{font-size:9px}.nav-btn span{font-size:17px}.home-wallet{align-items:flex-start;flex-direction:column}}
+
+    /* Unified true-black + champagne-gold theme */
+    :root{--bg:#050505;--card:#101010;--card-2:#191919;--text:#fff;--muted:#aaa;--gold:#f2c45c;--accent:#f2c45c;--border:rgba(242,196,92,.22)}
+    html,body{background:#050505!important;color:#fff}
+    body{background:radial-gradient(ellipse at 50% -12%,rgba(242,196,92,.10),transparent 42%),#050505!important}
+    .topbar,.card,.modal,.home-wallet,.home-account,.home-tile,.game-tile,.stat-box,.profile-head,.profileHistoryPanel{
+      background:linear-gradient(145deg,#171717,#090909)!important;border-color:rgba(242,196,92,.22)!important;
+      box-shadow:0 10px 28px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.035)!important
+    }
+    .brand,.section-title,.profile-stat,.home-balance{color:#f2c45c}
+    .bal,.btn-gold,.mode-pill.active,.chip.active{background:linear-gradient(135deg,#ffe49a,#c89432)!important;color:#1b1406!important}
+    .btn,.colour-btn,.size-btn,.chip,.nav-btn,.home-tile,.game-tile{transition:all .18s ease}
+    .btn:active,.colour-btn:active,.size-btn:active,.chip:active,.nav-btn:active,.home-tile:active,.game-tile:active{transform:scale(.97)}
+    .btn-ghost,.mode-pill,.chip,.num-btn{background:linear-gradient(145deg,#222,#111)!important;color:#fff;border:1px solid rgba(242,196,92,.22)!important}
+    .btn-green{background:linear-gradient(135deg,#1b9d70,#086346)!important;color:#fff}
+    .btn-red{background:linear-gradient(135deg,#e94b5d,#a91e35)!important;color:#fff}
+    .btn-violet{background:linear-gradient(135deg,#8852c9,#4e267e)!important;color:#fff}
+    .btn-big{background:linear-gradient(135deg,#bd7330,#793b18)!important}
+    .btn-small{background:linear-gradient(135deg,#456eb9,#263f78)!important}
+    input,select{background:#111!important;color:#fff!important;border:1px solid rgba(242,196,92,.24)!important}
+    .bottom-nav{background:rgba(5,5,5,.98)!important;border-top:1px solid rgba(242,196,92,.24)!important}
+    .nav-btn.active{color:#f2c45c!important}
+    .timer-banner{background:linear-gradient(120deg,#15110a,#282014)!important;border:1px solid rgba(242,196,92,.3)}
+    .slot-stage{background:#080808!important}.reel-box{background:linear-gradient(145deg,#292116,#111)!important;color:#ffe49a}
+    .home-hero{background:radial-gradient(circle at 90% 0%,rgba(242,196,92,.14),transparent 45%),linear-gradient(135deg,#21180d,#090909 70%)!important}
+    button:focus-visible,a:focus-visible{outline:2px solid #f2c45c;outline-offset:3px}
+    .service-modal-copy{line-height:1.55;color:#ddd;font-size:13px;margin-top:8px}
   </style>
 </head>
 <body>
@@ -421,7 +448,7 @@
           <div><div class="muted">Wallet</div><div class="profile-stat" id="profileBalance">₹0.00</div></div>
           <button class="btn btn-gold" onclick="switchTab('wallet')">Enter Wallet</button>
         </div>
-        <div class="row mt-3"><button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button><button class="btn btn-ghost" onclick="toast('VIP benefits coming soon')">VIP</button></div>
+        <div class="row mt-3"><button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button><button class="btn btn-ghost" onclick="openService('VIP')">VIP</button></div>
       </div>
       <div class="section-title mt-3"><span>History</span></div>
       <div class="home-grid">
@@ -432,24 +459,24 @@
       </div>
       <div id="profileHistoryPanel" class="card mt-3" style="display:none;background:var(--card-2);">
         <div class="row" style="justify-content:space-between;align-items:center;"><strong id="profileHistoryTitle">History</strong><button class="btn btn-ghost" style="padding:4px 10px;" onclick="document.getElementById('profileHistoryPanel').style.display='none'">Close</button></div>
-        <div id="profileGameHistory" style="display:none;" class="muted mt-2">Game history will appear here when game-history records are available.</div>
+        <div id="profileGameHistory" style="display:none;" class="mt-2"><div id="gameHistoryList" class="muted">Open this section to load your recent game transactions.</div></div>
         <div id="profileTransactionHistory" style="display:none;" class="mt-2"><div id="txList"><div class="muted">Loading transactions…</div></div></div>
         <div id="profileDepositHistory" style="display:none;" class="mt-2"><div id="depositList"><div class="muted">Loading deposits…</div></div></div>
         <div id="profileWithdrawHistory" style="display:none;" class="mt-2"><div id="withdrawList"><div class="muted">Loading withdrawals…</div></div></div>
       </div>
       <div class="section-title mt-3"><span>Services</span></div>
       <div class="home-grid">
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Notifications coming soon')">🔔 Notification</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Gifts coming soon')">🎁 Gifts</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Top-up coupons coming soon')">🎟️ My Top-Up Coupons</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Game statistics coming soon')">📊 Game statistics</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Language settings coming soon')">🌐 Language (English)</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Settings coming soon')">⚙️ Settings</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Feedback coming soon')">💬 Feedback</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Announcements coming soon')">📢 Announcement</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Customer service coming soon')">🎧 Customer Service</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Beginner guide coming soon')">📘 Beginner's Guide</button>
-        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('About FieWin')">ℹ️ About us</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Notifications')">🔔 Notification</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Gifts')">🎁 Gifts</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Top-up Coupons')">🎟️ My Top-Up Coupons</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Game Statistics')">📊 Game statistics</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Language')">🌐 Language (English)</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Settings')">⚙️ Settings</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Feedback')">💬 Feedback</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Announcements')">📢 Announcement</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Customer Service')">🎧 Customer Service</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('Beginner Guide')">📘 Beginner's Guide</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="openService('About FieWin')">ℹ️ About us</button>
       </div>
       <button class="btn btn-red mt-3" id="profileLoginBtn" style="width:100%;" onclick="openAuthModal('login')">Login / Join</button>
       <button class="btn btn-ghost mt-3" id="logoutBtn" style="width:100%;display:none;" onclick="logoutUser()">Log Out</button>
@@ -737,7 +764,36 @@
       document.getElementById(ids[type]).style.display = "block";
       document.getElementById("profileHistoryTitle").textContent = titles[type] || "History";
       panel.style.display = "block";
-      if (type !== "game") loadWallet();
+      loadWallet();
+    }
+    function openService(name) {
+      const title=document.getElementById("serviceTitle"),body=document.getElementById("serviceBody"),actions=document.getElementById("serviceActions");
+      title.textContent=name; actions.innerHTML="";
+      const content={
+        "VIP":"VIP benefits are not active yet. Your current account level is VIP 0. No VIP upgrade or reward will be charged.",
+        "Notifications":"Allow browser notifications to receive supported FieWin updates on this device.",
+        "Gifts":"Daily check-in and available promotion rewards are in the Promotions section.",
+        "Top-up Coupons":"There are no top-up coupons available in your account right now.",
+        "Game Statistics":"Your recent game-related wallet transactions are available under Game History.",
+        "Language":"The current interface language is English. More language translations are not enabled yet.",
+        "Settings":"Account settings are limited to login, logout and your wallet profile in this version.",
+        "Feedback":"For account or payment issues, use the support channel provided by the official FieWin operator. Do not share your password or OTP.",
+        "Announcements":"There are no new announcements available right now.",
+        "Customer Service":"Customer-service contact details have not been configured in this build. Please do not send passwords or OTPs to anyone.",
+        "Beginner Guide":"Open Parity, choose a round, select a bet type and stake, then confirm. Bets use your wallet balance and may lose money.",
+        "About FieWin":"FieWin account, wallet and game interface."
+      };
+      body.textContent=content[name]||"Information is not available.";
+      if(name==="Notifications"){
+        const b=document.createElement("button");b.className="btn btn-gold";b.textContent="Enable notifications";
+        b.onclick=async()=>{if(!("Notification" in window)){toast("Notifications are not supported by this browser");return;}try{const p=await Notification.requestPermission();toast("Notification permission: "+p);body.textContent="Browser notification permission: "+p;}catch(e){toast("Could not request notification permission");}};
+        actions.appendChild(b);
+      } else if(name==="Gifts"||name==="Top-up Coupons"){
+        const b=document.createElement("button");b.className="btn btn-gold";b.textContent="Open Promotions";b.onclick=()=>{closeModal("serviceModal");switchTab("promo");};actions.appendChild(b);
+      } else if(name==="Game Statistics"){
+        const b=document.createElement("button");b.className="btn btn-gold";b.textContent="View Game History";b.onclick=()=>{closeModal("serviceModal");switchTab("profile");showProfileHistory("game");};actions.appendChild(b);
+      }
+      openModal("serviceModal");
     }
     function logoutUser() {
       if (!confirm("Log out from FieWin?")) return;
@@ -817,6 +873,9 @@
             </div>`).join("")
           : `<div class="muted">No withdrawals</div>`;
 
+        const gameTx=(data.transactions||[]).filter(t=>!["WALLET","DEPOSIT","WITHDRAW","PROMO"].includes(String(t.game||"").toUpperCase()) && !String(t.type||"").toUpperCase().includes("DEPOSIT") && !String(t.type||"").toUpperCase().includes("WITHDRAW"));
+        const gameBox=document.getElementById("gameHistoryList");
+        if(gameBox) gameBox.innerHTML=gameTx.length?gameTx.map(t=>'<div class="list-item"><span>'+String(t.game||"Game")+' · '+String(t.type||"")+'</span><strong>₹'+Number(t.amount||0).toFixed(2)+'</strong></div>').join(""):'<div class="muted">No game transactions found.</div>';
         document.getElementById("txList").innerHTML = (data.transactions || []).length
           ? data.transactions.map(t => `<div class="list-item"><span>${t.game} • ${t.type}</span><strong>${t.amount >= 0 ? "+" : ""}₹${t.amount}</strong></div>`).join("")
           : `<div class="muted">No transactions</div>`;
