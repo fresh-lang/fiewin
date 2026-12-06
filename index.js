@@ -1079,6 +1079,73 @@ export default {
           return jsonRes({ error: "Invalid Admin PIN" }, 403);
         }
 
+        if (path === "/api/admin/users" && request.method === "GET") {
+          const q = String(url.searchParams.get("q") || "").trim().slice(0, 80);
+          const like = `%${q.replace(/[%_\\]/g, "\\        if (path === "/api/admin/dashboard" && request.method === "GET") {")}%`;
+          const users = await env.DB.prepare(
+            `SELECT id, phone, name, invite_code, wallet_balance, commission_balance, wager_required, created_at
+             FROM users
+             WHERE (? = '' OR phone LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\' OR invite_code LIKE ? ESCAPE '\\')
+             ORDER BY created_at DESC LIMIT 100`
+          ).bind(q, like, like, like).all();
+          return jsonRes({ users: users.results || [] });
+        }
+
+        if (path === "/api/admin/user/ledger" && request.method === "GET") {
+          const userId = String(url.searchParams.get("user_id") || "").trim();
+          if (!userId) return jsonRes({ error: "user_id required" }, 400);
+          const target = await env.DB.prepare(
+            `SELECT id, phone, name, invite_code, wallet_balance, commission_balance, wager_required, created_at
+             FROM users WHERE id = ?`
+          ).bind(userId).first();
+          if (!target) return jsonRes({ error: "User not found" }, 404);
+          const rows = await env.DB.prepare(
+            `SELECT id, type, game, amount, balance_after, meta, created_at
+             FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`
+          ).bind(userId).all();
+          return jsonRes({ user: target, transactions: rows.results || [] });
+        }
+
+        if (path === "/api/admin/user/adjust" && request.method === "POST") {
+          const body = await request.json();
+          const userId = String(body.user_id || "").trim();
+          const direction = body.direction === "DEDUCT" ? "DEDUCT" : "ADD";
+          const amount = roundMoney(body.amount);
+          const reason = String(body.reason || "").trim().slice(0, 160);
+          if (!userId || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !reason) {
+            return jsonRes({ error: "User, valid amount (₹0.01–₹1000000), and reason required" }, 400);
+          }
+          const delta = direction === "ADD" ? amount : -amount;
+          const before = await env.DB.prepare(
+            `SELECT wallet_balance FROM users WHERE id = ?`
+          ).bind(userId).first();
+          if (!before) return jsonRes({ error: "User not found" }, 404);
+          if (direction === "DEDUCT" && roundMoney(before.wallet_balance) < amount) {
+            return jsonRes({ error: "Deduct amount current wallet balance se zyada nahi ho sakta" }, 400);
+          }
+          const expected = roundMoney(Number(before.wallet_balance || 0) + delta);
+          const now = Date.now();
+          const txId = uid("admin_tx");
+          const batch = await env.DB.batch([
+            env.DB.prepare(
+              `UPDATE users SET wallet_balance = ROUND(wallet_balance + ?, 2)
+               WHERE id = ? AND wallet_balance + ? >= 0`
+            ).bind(delta, userId, delta),
+            env.DB.prepare(
+              `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
+               SELECT ?, id, 'ADMIN_ADJUSTMENT', 'WALLET', ?, wallet_balance, ?, ?
+               FROM users WHERE id = ? AND ABS(wallet_balance - ?) < 0.001`
+            ).bind(txId, delta, `Admin ${direction.toLowerCase()}: ${reason}`, now, userId, expected),
+          ]);
+          if (!batch?.[0]?.meta?.changes) {
+            return jsonRes({ error: "Wallet update nahi hua. Balance refresh karke dobara check karein." }, 409);
+          }
+          const updated = await env.DB.prepare(
+            `SELECT wallet_balance FROM users WHERE id = ?`
+          ).bind(userId).first();
+          return jsonRes({ ok: true, balance: roundMoney(updated?.wallet_balance), transaction_id: txId });
+        }
+
         if (path === "/api/admin/dashboard" && request.method === "GET") {
           const s1 = await ensureAndSettleWingo(env, "1M");
           const s3 = await ensureAndSettleWingo(env, "3M");
