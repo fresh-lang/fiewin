@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#080d19"><title>FieWin — Download & Play</title>
+<style>
+:root{color-scheme:dark;--bg:#080d19;--panel:#111b2d;--line:#243550;--cyan:#38d9ff;--gold:#ffcc55;--muted:#9aabc2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#174b70 0,transparent 48%),linear-gradient(160deg,#080d19,#0c1424 55%,#101b2d);color:#f7fbff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{width:min(100%,480px);margin:auto;padding:20px 17px 34px}.top{display:flex;align-items:center;justify-content:space-between;padding:9px 2px 20px}.brand{font-weight:950;font-size:25px;letter-spacing:.6px;color:#fff}.brand span{color:var(--cyan)}.tag{font-size:10px;letter-spacing:1.5px;color:var(--gold);border:1px solid #8a6b2d;border-radius:30px;padding:7px 10px}
+.hero{text-align:center;padding:26px 18px 22px;border:1px solid #2b4965;border-radius:25px;background:linear-gradient(145deg,rgba(20,51,77,.92),rgba(14,24,42,.96));box-shadow:0 22px 60px #0008;overflow:hidden;position:relative}
+.hero:before{content:"";position:absolute;width:230px;height:230px;border-radius:50%;background:#28cfff18;filter:blur(15px);top:-130px;left:calc(50% - 115px)}
+.logo{width:86px;height:86px;border-radius:24px;margin:0 auto 15px;display:grid;place-items:center;background:linear-gradient(145deg,#39dfff,#0878bd);box-shadow:0 10px 32px #05bfff55;font-size:36px;font-weight:1000;color:#071322;position:relative}
+h1{font-size:31px;line-height:1.08;margin:5px 0 10px;font-weight:950}h1 em{font-style:normal;color:var(--cyan)}.sub{color:#b6c6d9;font-size:14px;line-height:1.6;margin:0 auto;max-width:330px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:19px 0}.stat{background:#09132199;border:1px solid #ffffff13;border-radius:13px;padding:11px 4px}.stat b{display:block;font-size:15px;color:var(--gold)}.stat small{font-size:10px;color:#a9bbd0}
+.download{display:block;width:100%;padding:16px 14px;border:0;border-radius:14px;background:linear-gradient(100deg,#ffe18a,#ffb62e);color:#211500;font-weight:950;font-size:17px;text-decoration:none;box-shadow:0 9px 25px #ffb52c33}.download:active{transform:scale(.985)}.play{display:block;text-align:center;margin:14px auto 0;color:#d5f5ff;text-decoration:none;font-weight:750;font-size:14px;padding:8px}
+.section{margin-top:17px;padding:17px;border:1px solid var(--line);border-radius:18px;background:#111b2dd9}.section h2{font-size:15px;margin:0 0 13px}.steps{display:grid;gap:12px}.step{display:flex;gap:11px;align-items:flex-start;color:#c4d1e1;font-size:12px;line-height:1.5}.num{flex:0 0 25px;height:25px;border-radius:9px;display:grid;place-items:center;background:#153e57;color:var(--cyan);font-weight:900}.ref{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#091321;border:1px dashed #42617c;padding:12px;border-radius:12px;margin-top:10px}.ref small{display:block;color:var(--muted);font-size:10px}.ref strong{font-size:14px;letter-spacing:1px}.copy{border:1px solid #2b6c8c;background:#12334a;color:#dff8ff;border-radius:9px;padding:9px 12px;font-weight:800}.note{font-size:10px;line-height:1.55;color:#8295ad;text-align:center;margin:18px 8px 0}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#17263a;border:1px solid #45617d;padding:11px 15px;border-radius:12px;font-size:12px;display:none;max-width:90%;text-align:center}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">FIE<span>WIN</span></div><div class="tag">OFFICIAL APP</div></header>
+<section class="hero"><div class="logo">FW</div><h1>PLAY BIG.<br><em>WIN SMART.</em></h1><p class="sub">Welcome to FieWin. Get the app experience with a fast, mobile-friendly design.</p>
+<div class="stats"><div class="stat"><b>⚡ FAST</b><small>Quick access</small></div><div class="stat"><b>📱 EASY</b><small>Mobile ready</small></div><div class="stat"><b>🔒 SECURE</b><small>Account access</small></div></div>
+<a class="download" id="download" href="#" onclick="downloadApp(event)">⬇ DOWNLOAD FIEWIN APK</a>
+<a class="play" id="play" href="/">Open FieWin in browser →</a>
+</section>
+<section class="section"><h2>📲 How to install</h2><div class="steps"><div class="step"><span class="num">1</span><span>Tap the Download button when the official APK is available.</span></div><div class="step"><span class="num">2</span><span>Open the downloaded file and follow Android's install prompt.</span></div><div class="step"><span class="num">3</span><span>Open FieWin and register or log in. Your referral code will be carried over automatically.</span></div></div></section>
+<section class="section"><h2>🎁 Referral invitation</h2><p class="sub" style="text-align:left;font-size:12px">Your invite code</p><div class="ref"><div><small>INVITE CODE</small><strong id="code">—</strong></div><button class="copy" onclick="copyCode()">COPY</button></div></section>
+<p class="note">18+ only. Please follow applicable local laws and play responsibly. Never share your password or OTP. Download only from the official FieWin source.</p>
+</main><div class="toast" id="toast"></div>
+<script>
+const params=new URLSearchParams(location.search);
+const code=(params.get('ic')||params.get('ref')||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24);
+document.getElementById('code').textContent=code||'DIRECT';
+const target='/?ref='+encodeURIComponent(code);
+document.getElementById('play').href=target;
+function showToast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2600)}
+function copyCode(){if(!code){showToast('No referral code was included in this link.');return}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(()=>showToast('Referral code copied')).catch(()=>showToast('Code: '+code))}else showToast('Code: '+code)}
+function downloadApp(e){e.preventDefault();showToast('Official APK file is not uploaded yet. Use Open FieWin in browser for now.')}
+</script></body></html>
