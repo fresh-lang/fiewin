@@ -1,6 +1,6 @@
 # FieWin
 
-FieWin is a separate Cloudflare Workers + D1 project. The app build and live deployment are intentionally deferred until the owner asks.
+FieWin is a separate Cloudflare Workers + D1 project. GitHub is the source repository and the current Worker deployment is published on Cloudflare.
 
 ## Current project structure
 
@@ -8,7 +8,8 @@ FieWin is a separate Cloudflare Workers + D1 project. The app build and live dep
 - `public/index.html` — mobile-first player app: Home, Parity, Casino, Cards, Wallet, Profile and Invite/Rewards.
 - `public/admin.html` — separate Admin Console.
 - `schema.sql` — complete D1 schema plus query indexes.
-- `migrations/0002_query_indexes.sql` — idempotent indexes for an existing database.
+- `migrations/0002_query_indexes.sql` — idempotent query indexes for an existing database.
+- `migrations/0003_gateway_schema_compat.sql` — upgrades older deposit/withdrawal tables while preserving existing rows and adds the required indexes.
 - `wrangler.toml` — Worker name, static assets and D1 binding.
 
 ## Player features in the project
@@ -41,12 +42,20 @@ Apply schema on a new database:
 npx wrangler d1 execute fiewin-new-db --file=./schema.sql --remote
 ```
 
-For an existing database, apply the additional indexes:
+For an existing database with the earlier deposit/withdrawal schema, apply:
 ```bash
-npx wrangler d1 execute fiewin-new-db --file=./migrations/0002_query_indexes.sql --remote
+npx wrangler d1 execute fiewin-new-db --file=./migrations/0003_gateway_schema_compat.sql --remote
 ```
 
-Deployment is deliberately not run as part of the preparation work. When the owner approves, validate configuration and database state, apply any pending migration, then deploy the Worker.
+## Current deployment
+
+- Worker: `fiewin`
+- URL: `https://fiewin.fiewin-app.workers.dev`
+- D1: `fiewin-new-db` (binding `DB`)
+- Latest active Worker version: 38 (100% traffic, confirmed through Cloudflare)
+- `ADMIN_PIN` and `RUPAYEX_API_TOKEN` remain Cloudflare secrets and are not stored in GitHub.
+
+The Cloudflare deployment was updated after the database migration. Run a final browser smoke test on the live URL before enabling real deposits, withdrawals or wagering.
 
 ## Important launch checks
 
