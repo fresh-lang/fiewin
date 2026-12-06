@@ -49,7 +49,7 @@ async function pbkdf2PasswordHash(password, saltHex = randomHex(16), iterations 
   const bits = await crypto.subtle.deriveBits(
     { name: "PBKDF2", salt: hexToBytes(saltHex), iterations, hash: "SHA-256" }, key, 256
   );
-  return `pbkdf2${iterations}${saltHex}${bytesToHex(bits)}`;
+  return "pbkdf2$" + iterations + "$" + saltHex + "$" + bytesToHex(bits);
 }
 async function verifyPassword(password, storedHash) {
   const stored = String(storedHash || "");
