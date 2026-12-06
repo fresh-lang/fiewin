@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS game_rounds (
 
 -- Query indexes for admin views, user wallet history and round settlement
 CREATE INDEX IF NOT EXISTS idx_sessions_user_expiry ON sessions(user_id, expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_deposits_utr_unique ON deposits(utr) WHERE utr IS NOT NULL AND utr <> '';
 CREATE INDEX IF NOT EXISTS idx_deposits_user_created ON deposits(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_deposits_status_created ON deposits(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_withdrawals_user_created ON withdrawals(user_id, created_at DESC);
