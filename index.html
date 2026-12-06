@@ -537,7 +537,7 @@
         <div class="vip-note mt-2">Bet ₹1 = 1 EXP. EXP is calculated from eligible settled bets at a 1:1 rate.</div>
       </div>
       <div class="vip-tabs"><button class="btn btn-gold" id="vipLevelsTab" onclick="showVipSection('levels')">VIP Levels</button><button class="btn btn-ghost" id="vipRulesTab" onclick="showVipSection('rules')">Rules</button><button class="btn btn-ghost" id="vipHistoryTab" onclick="showVipSection('history')">History</button></div>
-      <div id="vipLevelsSection"><div class="vip-note">EXP required to reach each level</div><div class="vip-level-grid" id="vipLevelGrid"></div></div>
+      <div id="vipLevelsSection"><div class="vip-note">EXP required to reach each level</div><div id="vipMaintenanceNote" class="vip-note" style="margin:8px 0;color:#f2c45c"></div><div class="vip-level-grid" id="vipLevelGrid"></div></div>
       <div id="vipRulesSection" style="display:none" class="vip-note"><strong>VIP Privileges — VIP Rule Description</strong><br><br>
 <strong>Upgrade standard:</strong> Experience is calculated from eligible valid bet amounts at 1:1 (₹1 valid bet = 1 EXP). VIP statistics begin at 00:00:00 on the VIP system launch date. The VIP calculation is designed to refresh every 10 minutes.<br><br>
 <strong>Upgrade order:</strong> A member can advance by only one VIP level per day when the next level requirement is met. Levels cannot be skipped.<br><br>
@@ -547,8 +547,8 @@
 <strong>Monthly reward:</strong> The highest eligible VIP monthly reward may be claimed once per month. Rewards do not accumulate; unclaimed rewards refresh on the next settlement day. When a higher monthly reward is claimed, the lower monthly reward already earned that month is deducted from it.<br><br>
 <strong>Real-time rebate:</strong> Rebate rates are intended to vary by VIP level and eligible game activity.<br><br>
 <strong>Safe:</strong> Additional safe-deposit benefits may vary by VIP level.<br><br>
-<em>Notice: EXP calculation is being connected to verified settled bets. Upgrade scheduling, maintenance deductions, reward claims, rebates and safe benefits are not active until their server-side accounting and terms are implemented. No reward is promised or credited by this information screen.</em></div>
-      <div id="vipHistorySection" style="display:none" class="vip-note">VIP reward history is not available yet. No VIP reward has been credited through this screen.</div>
+<em>Maintenance and reward claims are processed by the server. Upgrade rewards are one-time per level. Monthly rewards pay only the increase over the highest amount already claimed in the same month.</em></div>
+      <div id="vipHistorySection" style="display:none" class="vip-note">VIP reward and eligible bet history will appear here.</div>
     </div>
   </div>
 
@@ -836,19 +836,45 @@
         b.className="btn "+(k===section?"btn-gold":"btn-ghost");
       });
     }
+    async function claimVipReward(type,level){
+      try{
+        const result=await api("/api/vip/claim",{method:"POST",body:JSON.stringify({type,level})});
+        toast("₹"+Number(result.credited||0).toLocaleString("en-IN")+" VIP reward credited to wallet");
+        await openVip();
+        if(typeof loadWallet==="function") loadWallet();
+      }catch(e){toast(e.message||"VIP claim failed");}
+    }
     async function openVip(){
       if(!(token&&user)){openAuthModal("login");return;}
-      let exp=0;
-      try { const summary=await api("/api/vip/summary"); exp=Math.max(0,Number(summary.exp||0)); document.getElementById("vipHistorySection").innerHTML=summary.history?.length?summary.history.map(x=>`<div style="padding:8px 0;border-bottom:1px solid #333"><strong>₹${Number(x.amount).toLocaleString("en-IN")}</strong> · ${x.game||"Game"}<br><small>${new Date(Number(x.created_at)).toLocaleString()}</small></div>`).join(""):"No eligible settled bets yet."; } catch(e) { toast(e.message||"VIP EXP load failed"); }
-      let level=0; for(let i=0;i<VIP_THRESHOLDS.length;i++){if(exp>=VIP_THRESHOLDS[i])level=i+1;else break;}
-      const next=VIP_THRESHOLDS[level]||null, previous=level?VIP_THRESHOLDS[level-1]:0;
-      document.getElementById("vipCurrent").textContent="VIP "+level;
-      document.getElementById("vipExp").textContent=exp.toLocaleString("en-IN")+" EXP";
-      document.getElementById("vipNextLabel").textContent=next?exp.toLocaleString("en-IN")+" / "+next.toLocaleString("en-IN")+" EXP":"Maximum VIP level reached";
-      document.getElementById("vipNextText").textContent=next?(next-exp).toLocaleString("en-IN")+" EXP to VIP"+(level+1):"VIP10 achieved";
-      document.getElementById("vipProgress").style.width=next?Math.min(100,Math.max(0,(exp-previous)/(next-previous)*100))+"%":"100%";
-      document.getElementById("vipLevelGrid").innerHTML=VIP_THRESHOLDS.map((n,i)=>{const r=VIP_REWARDS[i];return '<div class="vip-level '+(level===i+1?'current':'')+'"><strong>VIP '+(i+1)+'</strong><small>'+n.toLocaleString("en-IN")+' EXP required</small><small>Upgrade reward: ₹'+r.upgrade.toLocaleString("en-IN")+'</small><small>Monthly reward: ₹'+r.monthly.toLocaleString("en-IN")+'</small></div>';}).join("");
-      showVipSection("levels");document.getElementById("vipModal").classList.add("open");\n      if(!window.vipRefreshTimer){window.vipRefreshTimer=setInterval(()=>{const m=document.getElementById("vipModal");if(m&&m.classList.contains("open"))openVip();},600000);}
+      let summary=null;
+      try{
+        summary=await api("/api/vip/summary");
+        const exp=Math.max(0,Number(summary.exp||0)),level=Number(summary.level||0);
+        const claimed=new Set((summary.upgrade_claimed||[]).map(Number));
+        const monthlyPaid=Number(summary.monthly_paid_amount||0);
+        document.getElementById("vipHistorySection").innerHTML=(summary.reward_history||[]).map(x=>'<div style="padding:8px 0;border-bottom:1px solid #333"><strong>'+String(x.type).replace("VIP_","VIP ")+' · ₹'+Number(x.amount).toLocaleString("en-IN")+'</strong><br><small>'+new Date(Number(x.created_at)).toLocaleString()+'</small></div>').join("") || (summary.history?.length?summary.history.map(x=>'<div style="padding:8px 0;border-bottom:1px solid #333"><strong>₹'+Number(x.amount).toLocaleString("en-IN")+'</strong> · '+(x.game||"Game")+'<br><small>'+new Date(Number(x.created_at)).toLocaleString()+'</small></div>').join(""):"No VIP reward or eligible settled bet history yet.");
+        document.getElementById("vipCurrent").textContent="VIP "+level;
+        document.getElementById("vipExp").textContent=exp.toLocaleString("en-IN")+" EXP";
+        const next=VIP_THRESHOLDS[level]||null,previous=level?VIP_THRESHOLDS[level-1]:0;
+        document.getElementById("vipNextLabel").textContent=next?exp.toLocaleString("en-IN")+" / "+next.toLocaleString("en-IN")+" EXP":"Maximum VIP level reached";
+        document.getElementById("vipNextText").textContent=next?(next-exp).toLocaleString("en-IN")+" EXP to VIP"+(level+1):"VIP10 achieved";
+        document.getElementById("vipProgress").style.width=next?Math.min(100,Math.max(0,(exp-previous)/(next-previous)*100))+"%":"100%";
+        const due=Number(summary.maintenance_due_at||0),target=Number(summary.maintenance_target||0),earned=Number(summary.maintenance_earned||0);
+        document.getElementById("vipLevelGrid").innerHTML=VIP_THRESHOLDS.map((n,i)=>{
+          const lv=i+1,r=VIP_REWARDS[i],unlocked=level>=lv,done=claimed.has(lv);
+          let actions="";
+          if(unlocked) actions+='<button class="btn '+(done?'btn-ghost':'btn-gold')+'" '+(done?'disabled':'')+' onclick="claimVipReward(\'UPGRADE\','+lv+')">'+(done?'Upgrade Claimed':'Claim Upgrade ₹'+r.upgrade.toLocaleString("en-IN"))+'</button>';
+          if(lv===level&&level>0){
+            const diff=Math.max(0,r.monthly-monthlyPaid);
+            actions+='<button class="btn '+(diff>0?'btn-gold':'btn-ghost')+'" '+(diff<=0?'disabled':'')+' onclick="claimVipReward(\'MONTHLY\','+lv+')">'+(diff>0?'Claim Monthly ₹'+diff.toLocaleString("en-IN"):(monthlyPaid>0?'Monthly Claimed':'Monthly Reward'))+'</button>';
+          }
+          return '<div class="vip-level '+(level===lv?'current':'')+'"><strong>VIP '+lv+'</strong><small>'+n.toLocaleString("en-IN")+' EXP required</small><small>Upgrade reward: ₹'+r.upgrade.toLocaleString("en-IN")+'</small><small>Monthly reward: ₹'+r.monthly.toLocaleString("en-IN")+'</small>'+actions+'</div>';
+        }).join("");
+        const note=document.getElementById("vipMaintenanceNote");
+        if(note) note.textContent=level?("30-day maintenance: "+earned.toLocaleString("en-IN")+" / "+target.toLocaleString("en-IN")+" EXP · review "+new Date(due).toLocaleDateString("en-IN")):"Reach VIP1 to start maintenance.";
+      }catch(e){toast(e.message||"VIP data load failed");}
+      showVipSection("levels");document.getElementById("vipModal").classList.add("open");
+      if(!window.vipRefreshTimer){window.vipRefreshTimer=setInterval(()=>{const m=document.getElementById("vipModal");if(m&&m.classList.contains("open"))openVip();},600000);}
     }
 
     function openService(name) {
