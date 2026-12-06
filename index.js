@@ -946,34 +946,47 @@ export default {
           return jsonRes({ error: "Aapki ek withdrawal request already process mein hai" }, 400);
         }
 
-        const debited = await debitWalletAtomic(env, user.id, amount);
-        if (!debited) {
-          return jsonRes({ error: "Insufficient wallet balance" }, 400);
-        }
-
         const wdId = uid("wd");
         const payoutId = "PO" + Date.now() + 100 + secureRandomInt(900);
         const now = Date.now();
 
-        // Persist the payout intent before contacting the gateway. A network timeout
-        // is ambiguous: the provider may have accepted the payout, so keep it PROCESSING
-        // and reconcile by payout_id instead of immediately refunding the user.
-        await env.DB.prepare(
-          `INSERT INTO withdrawals (id, user_id, amount, method, account_holder, upi_id, account_number, ifsc_code, bank_name, gateway, gateway_payout_id, status, refunded, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RUPAYEX', ?, 'PROCESSING', 0, ?)`
-        ).bind(
-          wdId, user.id, amount, method, accountHolder,
-          method === "upi" ? upiId : null,
-          method === "bank" ? accountNumber : null,
-          method === "bank" ? ifscCode : null,
-          method === "bank" ? bankName : null,
-          payoutId, now
-        ).run();
+        // Debit, reserve the payout intent and write the ledger atomically.
+        // A failed insert or ledger write rolls back the wallet debit as well.
+        const reserve = await env.DB.batch([
+          env.DB.prepare(
+            `UPDATE users SET wallet_balance = ROUND(wallet_balance - ?, 2)
+             WHERE id = ? AND wallet_balance >= ? AND wager_required <= 0`
+          ).bind(amount, user.id, amount),
+          env.DB.prepare(
+            `INSERT INTO withdrawals (id, user_id, amount, method, account_holder, upi_id, account_number, ifsc_code, bank_name, gateway, gateway_payout_id, status, refunded, created_at)
+             SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, 'RUPAYEX', ?, 'PROCESSING', 0, ?
+             FROM users WHERE id = ? AND changes() = 1`
+          ).bind(
+            wdId, amount, method, accountHolder,
+            method === "upi" ? upiId : null,
+            method === "bank" ? accountNumber : null,
+            method === "bank" ? ifscCode : null,
+            method === "bank" ? bankName : null,
+            payoutId, now, user.id
+          ),
+          env.DB.prepare(
+            `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
+             SELECT ?, id, 'WITHDRAW', 'WALLET', ?, wallet_balance, ?, ?
+             FROM users WHERE id = ? AND changes() = 1`
+          ).bind(wdId, -amount, `Payout ${payoutId} (${method})`, now, user.id)
+        ]);
+        if (reserve?.[0]?.meta?.changes !== 1) {
+          return jsonRes({ error: "Insufficient balance or turnover requirement not met" }, 400);
+        }
+        if (reserve?.[1]?.meta?.changes !== 1 || reserve?.[2]?.meta?.changes !== 1) {
+          throw new Error("Withdrawal reservation/ledger batch failed");
+        }
+        const debitedUser = await env.DB.prepare(
+          `SELECT wallet_balance FROM users WHERE id = ?`
+        ).bind(user.id).first();
+        const debited = { balance: roundMoney(debitedUser?.wallet_balance) };
 
-        await env.DB.prepare(
-          `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
-           VALUES (?, ?, 'WITHDRAW', 'WALLET', ?, ?, ?, ?)`
-        ).bind(wdId, user.id, -amount, debited.balance, `Payout ${payoutId} (${method})`, now).run();
+        // Persisted PROCESSING state is reconciled by payout_id if the gateway times out.
 
         let gwRes;
         try {
