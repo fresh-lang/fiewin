@@ -511,6 +511,10 @@
       window._t = setTimeout(() => (el.style.display = "none"), 2800);
     }
     function openModal(id) {
+      if ((id === "depositModal" || id === "withdrawModal") && !(token && user)) {
+        openAuthModal("login");
+        return;
+      }
       if (id === "withdrawModal" && user?.name && !document.getElementById("wdHolder").value) {
         document.getElementById("wdHolder").value = user.name;
       }
