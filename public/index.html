@@ -703,8 +703,8 @@
       document.getElementById("profileAvatar").textContent = loggedIn ? name.trim().charAt(0).toUpperCase() : "G";
       document.getElementById("profileName").textContent = loggedIn ? name : "Guest User";
       document.getElementById("profilePhone").textContent = loggedIn ? phone : "Not logged in";
-      document.getElementById("profileFullName").textContent = loggedIn ? name : "—";
-      document.getElementById("profileMobile").textContent = loggedIn ? phone : "—";
+      const profileFullName = document.getElementById("profileFullName"); if (profileFullName) profileFullName.textContent = loggedIn ? name : "—";
+      const profileMobile = document.getElementById("profileMobile"); if (profileMobile) profileMobile.textContent = loggedIn ? phone : "—";
       document.getElementById("profileBalance").textContent = "₹" + balance;
       document.getElementById("profileLoginBtn").style.display = loggedIn ? "none" : "block";
       document.getElementById("logoutBtn").style.display = loggedIn ? "block" : "none";
@@ -809,11 +809,11 @@
       renderAuthUI();
       try {
         const d = await api("/api/promo/status");
-        document.getElementById("profileInvite").textContent = d.invite_code || "--";
-        document.getElementById("profileTeam").textContent = String(d.team_count ?? 0);
-        document.getElementById("profileCommission").textContent = "₹" + Number(d.commission_balance || 0).toFixed(2);
+        const profileInvite = document.getElementById("profileInvite"); if (profileInvite) profileInvite.textContent = d.invite_code || "--";
+        const profileTeam = document.getElementById("profileTeam"); if (profileTeam) profileTeam.textContent = String(d.team_count ?? 0);
+        const profileCommission = document.getElementById("profileCommission"); if (profileCommission) profileCommission.textContent = "₹" + Number(d.commission_balance || 0).toFixed(2);
       } catch (e) {
-        document.getElementById("profileInvite").textContent = user.invite_code || "--";
+        const profileInvite = document.getElementById("profileInvite"); if (profileInvite) profileInvite.textContent = user.invite_code || "--";
       }
     }
     function showProfileHistory(type) {
@@ -942,7 +942,7 @@
         user.wallet_balance = data.balance; user.wager_required = data.wager_required;
         localStorage.setItem("fiewin_user", JSON.stringify(user));
         renderAuthUI();
-        document.getElementById("wagerLeft").textContent = `₹${Number(data.wager_required || 0).toFixed(2)}`;
+        const wagerLeft = document.getElementById("wagerLeft"); if (wagerLeft) wagerLeft.textContent = `₹${Number(data.wager_required || 0).toFixed(2)}`;
 
         document.getElementById("depositList").innerHTML = (data.deposits || []).length
           ? data.deposits.map(d => `
