@@ -69,6 +69,65 @@
     .list-item:last-child { border-bottom: none; }
     .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); font-size: 13px; font-weight: 600; z-index: 99; display: none; }
     .stat-box { background: var(--card-2); padding: 12px; border-radius: 12px; flex: 1; text-align: center; }
+  
+    /* FieWin HD visual refresh — presentation only */
+    :root {
+      --bg:#070b18; --card:#111a30; --card-2:#192744; --text:#f8fbff; --muted:#a8b7d2;
+      --green:#12d995; --red:#ff4d6d; --violet:#b56cff; --gold:#ffd166; --accent:#42d9ff;
+      --big:#ff8a3d; --small:#438cff; --border:rgba(150,190,255,.17);
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 15% 0%,rgba(40,115,255,.22),transparent 38%),
+        radial-gradient(ellipse at 95% 25%,rgba(157,74,255,.16),transparent 34%),
+        linear-gradient(160deg,#060914 0%,#0a1226 55%,#080d1b 100%);
+      background-attachment:fixed;
+    }
+    .container{padding:14px 12px 22px}
+    .topbar,.card,.modal {
+      background:linear-gradient(145deg,rgba(23,37,67,.97),rgba(12,20,39,.98));
+      border:1px solid rgba(118,177,255,.2);
+      box-shadow:0 12px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.045);
+      backdrop-filter:blur(14px);
+    }
+    .topbar{border-radius:18px;padding:13px 15px}
+    .brand{font-size:21px;letter-spacing:1.2px;text-shadow:0 0 18px rgba(66,217,255,.48)}
+    .bal{background:linear-gradient(135deg,#0e4b42,#126c58);border:1px solid rgba(18,217,149,.35);color:#b8ffe7}
+    .btn{border-radius:12px;padding:10px 13px;box-shadow:0 5px 14px rgba(0,0,0,.2);transition:transform .16s,filter .16s}
+    .btn:hover,.colour-btn:hover,.size-btn:hover,.game-tile:hover,.num-btn:hover{filter:brightness(1.13);transform:translateY(-1px)}
+    .btn-green{background:linear-gradient(135deg,#0fc98a,#079b70)}
+    .btn-red{background:linear-gradient(135deg,#ff5b72,#d92e59)}
+    .btn-violet{background:linear-gradient(135deg,#c16bff,#803ce0)}
+    .btn-gold{background:linear-gradient(135deg,#ffe18a,#f2a928);color:#1b1720}
+    .btn-big{background:linear-gradient(135deg,#ff9a52,#e95b28)}
+    .btn-small{background:linear-gradient(135deg,#55a7ff,#315de0)}
+    .section-title{font-size:15px;letter-spacing:.2px}
+    .timer-banner{background:linear-gradient(120deg,#12244b,#263f82 58%,#452c82);border:1px solid rgba(116,168,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+    .countdown{font-size:29px;text-shadow:0 0 18px rgba(253,224,71,.45)}
+    .mode-pill{padding:10px;border-radius:12px}
+    .mode-pill.active{background:linear-gradient(135deg,#52e5ff,#3194ff);color:#061426;box-shadow:0 5px 18px rgba(66,217,255,.25)}
+    .colour-btn,.size-btn{border-radius:14px;padding:13px 7px;box-shadow:0 7px 18px rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.13)}
+    .num-btn{border-radius:12px;padding:13px 8px;background:linear-gradient(145deg,#26385e,#172541);border-color:rgba(139,183,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+    .chip{border-radius:10px;padding:8px 12px}
+    .chip.active{background:linear-gradient(135deg,#ffe18a,#f2a928);box-shadow:0 4px 14px rgba(255,209,102,.2)}
+    input,select{background:#101d36;border-color:rgba(130,177,255,.25);border-radius:12px}
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(66,217,255,.12)}
+    .game-tile{background:linear-gradient(145deg,#20345b,#121e37);border-color:rgba(132,179,255,.2);border-radius:16px;padding:15px;min-height:112px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+    .game-badge{background:rgba(66,217,255,.14);border:1px solid rgba(66,217,255,.2)}
+    .slot-stage{background:linear-gradient(145deg,#080d1c,#172548);border:1px solid rgba(255,209,102,.4);box-shadow:inset 0 0 24px rgba(255,190,60,.08)}
+    .reel-box{font-size:24px;min-height:66px;display:grid;place-items:center;background:linear-gradient(145deg,#24385f,#111b32);border:1px solid rgba(255,209,102,.25);text-shadow:0 0 14px rgba(255,209,102,.5)}
+    .card-chip{box-shadow:0 4px 10px rgba(0,0,0,.25);padding:7px 10px}
+    .bottom-nav{background:rgba(11,19,37,.96);border-top:1px solid rgba(119,171,255,.2);backdrop-filter:blur(18px);padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(0,0,0,.3)}
+    .nav-btn{font-size:11px;gap:4px}
+    .nav-btn span{font-size:19px}
+    .nav-btn.active{color:#65e5ff;text-shadow:0 0 12px rgba(66,217,255,.35)}
+    .history-dot{box-shadow:0 3px 10px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.18)}
+    .stat-box{background:linear-gradient(145deg,#21365e,#14213c);border:1px solid var(--border)}
+    .modal{border-radius:20px}
+    .toast{background:#172846;border-color:rgba(100,190,255,.3);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    @media(min-width:520px){.container{padding-top:20px}.topbar{margin-bottom:4px}.card{padding:17px}}
+    @media(prefers-reduced-motion:no-preference){.countdown{animation:fwPulse 2.2s ease-in-out infinite}@keyframes fwPulse{50%{opacity:.82}}}
+
   </style>
 </head>
 <body>
