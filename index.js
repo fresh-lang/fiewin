@@ -680,7 +680,7 @@ export default {
 
         const depId = uid("dep");
         const orderId = "FW" + Date.now() + Math.floor(100 + Math.random() * 900);
-        const origin = env.APP_BASE_URL ? String(env.APP_BASE_URL).replace(/\/+$/, "") : url.origin;
+        const origin = url.origin;
         const redirectUrl = `${origin}/api/rupayex/callback?order_id=${encodeURIComponent(orderId)}`;
 
         const apiRes = await callRupayex(env, "/create-order", {
