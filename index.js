@@ -385,11 +385,32 @@ async function finalizeDepositSuccess(env, dep, utrVal, now) {
 }
 
 async function refundFailedPayout(env, wd, now) {
-  const claim = await env.DB.prepare(
-    `UPDATE withdrawals SET refunded = 1, reviewed_at = ? WHERE id = ? AND refunded = 0`
-  ).bind(now, wd.id).run();
-  if (!claim.meta || claim.meta.changes < 1) return;
-  await creditWallet(env, wd.user_id, roundMoney(wd.amount), "REFUND", "WALLET", `Payout ${wd.status} refunded`, now);
+  if (!wd || !wd.id || !wd.user_id) return false;
+  const amount = roundMoney(wd.amount);
+  if (amount <= 0) return false;
+  const meta = `Payout ${String(wd.gateway_payout_id || wd.id)} (${String(wd.status || "FAILED")}) refunded`;
+  // Claim, wallet credit and ledger write are one atomic D1 batch. The refunded=0
+  // predicate guarantees that retries or duplicate gateway callbacks cannot pay twice.
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE withdrawals SET refunded = 1, reviewed_at = ?
+       WHERE id = ? AND refunded = 0 AND UPPER(status) IN ('FAILED','REJECTED')`
+    ).bind(now, wd.id),
+    env.DB.prepare(
+      `UPDATE users SET wallet_balance = ROUND(wallet_balance + ?, 2)
+       WHERE id = ? AND changes() = 1`
+    ).bind(amount, wd.user_id),
+    env.DB.prepare(
+      `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
+       SELECT ?, id, 'REFUND', 'WALLET', ?, wallet_balance, ?, ?
+       FROM users WHERE id = ? AND changes() = 1`
+    ).bind(uid("tx"), amount, meta, now, wd.user_id)
+  ]);
+  if (results?.[0]?.meta?.changes !== 1) return false;
+  if (results?.[1]?.meta?.changes !== 1 || results?.[2]?.meta?.changes !== 1) {
+    throw new Error("Withdrawal refund wallet/ledger transaction failed");
+  }
+  return true;
 }
 
 async function ensureAndSettleWingo(env, mode = "1M") {
@@ -1007,8 +1028,10 @@ export default {
         const newStatus = String(stRes?.data?.status || stRes?.status || wd.status).toUpperCase();
         const now = Date.now();
 
+        // Never overwrite a completed success with a stale status response.
         await env.DB.prepare(
-          `UPDATE withdrawals SET status = ?, reviewed_at = ? WHERE id = ?`
+          `UPDATE withdrawals SET status = ?, reviewed_at = ?
+           WHERE id = ? AND UPPER(status) NOT IN ('SUCCESS','PAID')`
         ).bind(newStatus, now, wd.id).run();
 
         if (newStatus === "REJECTED" || newStatus === "FAILED") {
