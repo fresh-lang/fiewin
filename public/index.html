@@ -70,6 +70,40 @@
     .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); font-size: 13px; font-weight: 600; z-index: 99; display: none; }
     .stat-box { background: var(--card-2); padding: 12px; border-radius: 12px; flex: 1; text-align: center; }
   
+
+    /* Fast Parity refresh inspired by the supplied WinGo reference */
+    #tab-wingo{padding:12px;background:linear-gradient(160deg,#101b33,#0b1326 68%,#111b31);border-color:rgba(255,209,102,.2)}
+    .wingo-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .wingo-brand{font-size:17px;font-weight:950;letter-spacing:1px;color:#ffe08a}
+    .wingo-live{font-size:10px;font-weight:900;letter-spacing:.6px;color:#9fffd9;background:rgba(18,217,149,.12);border:1px solid rgba(18,217,149,.3);padding:5px 9px;border-radius:30px}
+    .mode-switch{background:#0b1428;padding:5px;border:1px solid rgba(255,255,255,.07);border-radius:14px}
+    .mode-pill{min-height:42px;font-size:12px}
+    .timer-banner{min-height:104px;border-radius:16px;padding:13px;background:linear-gradient(120deg,#182c52,#263d77 58%,#4b2d78);position:relative;overflow:hidden}
+    .timer-banner:after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;right:-35px;top:-65px;background:rgba(255,255,255,.055)}
+    #periodId{font-size:13px!important;letter-spacing:.35px;overflow-wrap:anywhere;max-width:220px}
+    .countdown{font-size:30px;color:#ffe28b;line-height:1.15}
+    .wingo-recent{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:12px 2px 3px;scrollbar-width:none}
+    .wingo-recent::-webkit-scrollbar{display:none}
+    .wingo-recent .history-dot{width:31px;height:31px;flex:0 0 31px;border:2px solid rgba(255,255,255,.17);box-shadow:0 3px 9px #0005}
+    .wingo-subhead{display:flex;align-items:center;justify-content:space-between;margin:13px 1px 8px;font-size:13px;font-weight:850}
+    .wingo-subhead small{font-size:10px;color:var(--muted);font-weight:600}
+    .colour-grid{gap:9px;margin-top:10px}
+    .colour-btn{min-height:46px;font-size:13px}
+    .size-grid{gap:9px;margin-top:9px}
+    .size-btn{min-height:45px}
+    .num-grid{gap:9px;padding:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:15px}
+    .num-btn{aspect-ratio:1;border-radius:50%;font-size:18px;padding:0;border:3px solid transparent;box-shadow:0 4px 10px #0004,inset 0 1px 0 #ffffff18}
+    .num-btn:nth-child(3n+1){border-color:#ff657c}.num-btn:nth-child(3n+2){border-color:#15d99a}.num-btn:nth-child(3n){border-color:#ff657c}
+    .stake-panel{margin-top:13px;padding:11px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:14px}
+    .stake-panel .chip{min-width:53px;text-align:center}
+    #stakeInput{max-width:86px;text-align:center;padding:8px}
+    .wingo-locked{opacity:.48;filter:grayscale(.45);pointer-events:none}
+    .wingo-lock-note{display:none;margin-top:9px;text-align:center;font-size:11px;font-weight:800;color:#ffb6c0;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.22);border-radius:9px;padding:8px}
+    .wingo-lock-note.show{display:block}
+    #resultHistory{min-height:36px;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+    #myWingoBets .list-item{padding:11px 2px;font-size:11px}
+    @media(max-width:360px){.mode-pill{font-size:10px;padding:8px 4px}.countdown{font-size:26px}#periodId{max-width:175px;font-size:11px!important}.num-grid{gap:6px}}
+
     /* FieWin HD visual refresh — presentation only */
     :root {
       --bg:#070b18; --card:#111a30; --card-2:#192744; --text:#f8fbff; --muted:#a8b7d2;
@@ -287,58 +321,45 @@
     </div>
 
     <div id="tab-wingo" class="card">
+      <div class="wingo-head"><div class="wingo-brand">🎯 FAST PARITY</div><span class="wingo-live">● LIVE ROUNDS</span></div>
       <div class="mode-switch">
-        <button class="mode-pill active" id="mode1M" onclick="setWingoMode('1M')">Fast Parity 1 Min</button>
-        <button class="mode-pill" id="mode3M" onclick="setWingoMode('3M')">Parity 3 Min</button>
+        <button class="mode-pill active" id="mode1M" onclick="setWingoMode('1M')">⚡ 1 Minute</button>
+        <button class="mode-pill" id="mode3M" onclick="setWingoMode('3M')">◷ 3 Minutes</button>
       </div>
       <div class="timer-banner">
-        <div>
-          <div class="muted">Period ID</div>
-          <div style="font-weight:800;font-size:15px;" id="periodId">--</div>
-          <span class="lock-pill" id="lockPill">LOCKED</span>
+        <div><div class="muted">CURRENT PERIOD</div><div style="font-weight:900;font-size:15px;margin-top:5px" id="periodId">--</div><span class="lock-pill" id="lockPill">BETTING LOCKED</span></div>
+        <div style="text-align:right;z-index:1"><div class="muted">TIME LEFT</div><div class="countdown" id="countdown">--s</div><div class="muted">Next result soon</div></div>
+      </div>
+      <div class="wingo-subhead"><span>Recent Results</span><small>Latest rounds</small></div>
+      <div class="wingo-recent" id="recentWingoResults"><span class="muted">Loading results…</span></div>
+      <div id="wingoBetBoard">
+        <div class="wingo-subhead"><span>Choose Colour</span><small>Pick one option</small></div>
+        <div class="colour-grid">
+          <button class="colour-btn btn-green" onclick="placeWingoBet('COLOUR','GREEN')">GREEN <small>1.96×</small></button>
+          <button class="colour-btn btn-violet" onclick="placeWingoBet('COLOUR','VIOLET')">VIOLET <small>4.5×</small></button>
+          <button class="colour-btn btn-red" onclick="placeWingoBet('COLOUR','RED')">RED <small>1.96×</small></button>
         </div>
-        <div style="text-align:right;">
-          <div class="muted">Time Remaining</div>
-          <div class="countdown" id="countdown">--s</div>
+        <div class="wingo-subhead"><span>Choose Size</span><small>Big: 5–9 · Small: 0–4</small></div>
+        <div class="size-grid">
+          <button class="size-btn btn-big" onclick="placeWingoBet('SIZE','BIG')">BIG · 1.96×</button>
+          <button class="size-btn btn-small" onclick="placeWingoBet('SIZE','SMALL')">SMALL · 1.96×</button>
         </div>
+        <div class="wingo-subhead"><span>Choose Number</span><small>0 to 9</small></div>
+        <div class="num-grid">
+          <button class="num-btn" onclick="placeWingoBet('NUMBER','0')">0</button><button class="num-btn" onclick="placeWingoBet('NUMBER','1')">1</button><button class="num-btn" onclick="placeWingoBet('NUMBER','2')">2</button><button class="num-btn" onclick="placeWingoBet('NUMBER','3')">3</button><button class="num-btn" onclick="placeWingoBet('NUMBER','4')">4</button><button class="num-btn" onclick="placeWingoBet('NUMBER','5')">5</button><button class="num-btn" onclick="placeWingoBet('NUMBER','6')">6</button><button class="num-btn" onclick="placeWingoBet('NUMBER','7')">7</button><button class="num-btn" onclick="placeWingoBet('NUMBER','8')">8</button><button class="num-btn" onclick="placeWingoBet('NUMBER','9')">9</button>
+        </div>
+        <div class="stake-panel">
+          <div class="wingo-subhead" style="margin-top:0"><span>Bet Amount</span><small>Select stake</small></div>
+          <div class="row">
+            <button class="chip active" onclick="setStake(10, this)">₹10</button><button class="chip" onclick="setStake(50, this)">₹50</button><button class="chip" onclick="setStake(100, this)">₹100</button><button class="chip" onclick="setStake(500, this)">₹500</button>
+            <input type="number" id="stakeInput" value="10" min="10" style="width:80px;padding:8px" onchange="currentStake=Math.max(10,Number(this.value)||10);this.value=currentStake;document.querySelectorAll('#wingoBetBoard .chip').forEach(c=>c.classList.remove('active'))" />
+          </div>
+          <div class="muted mt-2">Your selected stake is used when you choose a colour, size or number.</div>
+        </div>
+        <div class="wingo-lock-note" id="wingoLockNote">🔒 Betting is closed for this round. Please wait for the next round.</div>
       </div>
-      <div class="colour-grid">
-        <button class="colour-btn btn-green" onclick="placeWingoBet('COLOUR','GREEN')">Green 1.96x</button>
-        <button class="colour-btn btn-violet" onclick="placeWingoBet('COLOUR','VIOLET')">Violet 4.5x</button>
-        <button class="colour-btn btn-red" onclick="placeWingoBet('COLOUR','RED')">Red 1.96x</button>
-      </div>
-      <div class="size-grid">
-        <button class="size-btn btn-big" onclick="placeWingoBet('SIZE','BIG')">BIG (5-9) • 1.96x</button>
-        <button class="size-btn btn-small" onclick="placeWingoBet('SIZE','SMALL')">SMALL (0-4) • 1.96x</button>
-      </div>
-      <div class="num-grid">
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','0')">0</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','1')">1</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','2')">2</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','3')">3</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','4')">4</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','5')">5</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','6')">6</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','7')">7</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','8')">8</button>
-        <button class="num-btn" onclick="placeWingoBet('NUMBER','9')">9</button>
-      </div>
-      <div class="row mt-3">
-        <span class="muted">Stake:</span>
-        <button class="chip active" onclick="setStake(10, this)">₹10</button>
-        <button class="chip" onclick="setStake(50, this)">₹50</button>
-        <button class="chip" onclick="setStake(100, this)">₹100</button>
-        <button class="chip" onclick="setStake(500, this)">₹500</button>
-        <input type="number" id="stakeInput" value="10" min="10" style="width:80px;padding:6px 8px;" onchange="currentStake=Number(this.value)||10" />
-      </div>
-      <div class="mt-3">
-        <div class="section-title"><span>Game Record (Number & Size)</span></div>
-        <div class="row" id="resultHistory"></div>
-      </div>
-      <div class="mt-3">
-        <div class="section-title"><span>My Orders</span></div>
-        <div id="myWingoBets"><div class="muted">No bets yet</div></div>
-      </div>
+      <div class="mt-3"><div class="section-title"><span>Game Record</span><small class="muted">Number · Size · Colour</small></div><div class="row" id="resultHistory"></div></div>
+      <div class="mt-3"><div class="section-title"><span>My Orders</span><small class="muted">Your recent bets</small></div><div id="myWingoBets"><div class="muted">No bets yet</div></div></div>
     </div>
 
     <div id="tab-casino" class="card" style="display:none;">
@@ -623,7 +644,7 @@
     let token = localStorage.getItem("fiewin_token") || "";
     let user = JSON.parse(localStorage.getItem("fiewin_user") || "null");
     let config = { min_deposit: 100, min_withdraw: 200 };
-    let wingoMode = "1M", currentStake = 10, roundEndTime = 0, clockOffset = 0;
+    let wingoMode = "1M", currentStake = 10, roundEndTime = 0, clockOffset = 0, lastWingoZeroRefresh = 0;
     let casGame = null, casChoice = "", crdGame = null, authMode = "login";
     let lastCreatedOrderId = "";
 
@@ -1023,12 +1044,14 @@
         document.getElementById("periodId").textContent = r.period_id;
         roundEndTime = Number(r.end_time);
         clockOffset = Number(r.server_now) - Date.now();
-        document.getElementById("resultHistory").innerHTML = (data.history || []).map(h => {
+        const historyHtml = (data.history || []).map(h => {
           const col = String(h.winning_colour || "");
           const cls = col.includes("GREEN") ? "dot-green" : col.includes("RED") ? "dot-red" : "dot-violet";
           const sz = h.winning_size === "BIG" ? "B" : "S";
-          return `<span class="history-dot ${cls}" title="#${h.period_id} (${h.winning_size})">${h.winning_number}${sz}</span>`;
+          return `<span class="history-dot ${cls}" title="Period #${h.period_id} · ${h.winning_size}">${h.winning_number}${sz}</span>`;
         }).join("");
+        document.getElementById("resultHistory").innerHTML = historyHtml;
+        document.getElementById("recentWingoResults").innerHTML = historyHtml || '<span class="muted">No settled results yet</span>';
         if (token && Array.isArray(data.myBets)) {
           document.getElementById("myWingoBets").innerHTML = data.myBets.length
             ? data.myBets.slice(0, 8).map(b => `<div class="list-item"><span>#${b.period_id} • ${b.bet_value} (₹${b.amount})</span><strong>${b.status}${b.payout > 0 ? ` +₹${b.payout}` : ""}</strong></div>`).join("")
@@ -1122,9 +1145,15 @@
       if (!roundEndTime) return;
       const nowServer = Date.now() + clockOffset;
       const left = Math.max(0, Math.ceil((roundEndTime - nowServer) / 1000));
-      document.getElementById("countdown").textContent = `${left}s`;
-      document.getElementById("lockPill").style.display = left <= 5 && left > 0 ? "inline-block" : "none";
-      if (left === 0) setTimeout(() => { loadWingoState(); if (token) loadWallet(); }, 1200);
+      document.getElementById("countdown").textContent = `${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;
+      const locked = left <= 5;
+      document.getElementById("lockPill").style.display = locked ? "inline-block" : "none";
+      document.getElementById("wingoBetBoard").classList.toggle("wingo-locked", locked);
+      document.getElementById("wingoLockNote").classList.toggle("show", locked);
+      if (left === 0 && lastWingoZeroRefresh !== roundEndTime) {
+        lastWingoZeroRefresh = roundEndTime;
+        setTimeout(() => { loadWingoState(); if (token) loadWallet(); }, 1200);
+      }
     }, 500);
     (async function init() {
       renderAuthUI();
