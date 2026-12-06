@@ -715,6 +715,31 @@ export default {
         });
       }
 
+      if (path === "/api/support/messages" && request.method === "GET") {
+        const current = await getAuthUser(request, env);
+        if (!current) return jsonRes({ error: "Login required to view support replies" }, 401);
+        const rows = await env.DB.prepare("SELECT sender,message,created_at FROM support_messages WHERE user_id = ? ORDER BY created_at ASC LIMIT 200").bind(current.id).all();
+        return jsonRes({ messages: rows.results || [] });
+      }
+      if (path === "/api/support/messages" && request.method === "POST") {
+        const body = await request.json();
+        const message = String(body.message || "").trim().slice(0, 2000);
+        if (!message) return jsonRes({ error: "Message required" }, 400);
+        const current = await getAuthUser(request, env);
+        let targetId = current?.id || "";
+        let phone = current?.phone || "";
+        if (!current) {
+          const suppliedUid = String(body.uid || "").trim();
+          phone = String(body.phone || "").trim();
+          if (!suppliedUid || !/^[6-9]\d{9}$/.test(phone)) return jsonRes({ error: "UID and registered 10-digit mobile required" }, 400);
+          const target = await env.DB.prepare("SELECT id,phone FROM users WHERE id = ? AND phone = ?").bind(suppliedUid, phone).first();
+          if (!target) return jsonRes({ ok: true, message: "If the account details match, support has received the request." });
+          targetId = target.id;
+        }
+        await env.DB.prepare("INSERT INTO support_messages (id,user_id,uid_text,phone,sender,message,created_at) VALUES (?,?,?,?,?,?,?)").bind(uid("msg"), targetId, targetId, phone, "USER", message, Date.now()).run();
+        return jsonRes({ ok: true });
+      }
+
       // Rupayex Callback / Webhook endpoint
       if (path === "/api/rupayex/callback" && (request.method === "POST" || request.method === "GET")) {
         let payload = {};
@@ -1467,6 +1492,44 @@ export default {
         if (path === "/api/admin/logout" && request.method === "POST") {
           await env.DB.prepare("DELETE FROM admin_sessions WHERE token = ?").bind(sessionToken).run();
           return jsonRes({ ok: true });
+        }
+
+        if (path === "/api/admin/support/threads" && request.method === "GET") {
+          const rows = await env.DB.prepare("SELECT user_id, MAX(uid_text) AS uid_text, MAX(phone) AS phone, MAX(message) AS last_message, MAX(created_at) AS last_at FROM support_messages GROUP BY user_id ORDER BY last_at DESC LIMIT 100").all();
+          return jsonRes({ threads: rows.results || [] });
+        }
+        if (path === "/api/admin/support/messages" && request.method === "GET") {
+          const userId = String(url.searchParams.get("user_id") || "").trim();
+          if (!userId) return jsonRes({ error: "user_id required" }, 400);
+          const rows = await env.DB.prepare("SELECT sender,message,created_at,uid_text,phone FROM support_messages WHERE user_id = ? ORDER BY created_at ASC LIMIT 200").bind(userId).all();
+          const target = await env.DB.prepare("SELECT id,phone FROM users WHERE id = ?").bind(userId).first();
+          return jsonRes({ messages: rows.results || [], uid_text: rows.results?.[0]?.uid_text || userId, phone: target?.phone || rows.results?.[0]?.phone || "" });
+        }
+        if (path === "/api/admin/support/reply" && request.method === "POST") {
+          const body = await request.json();
+          const userId = String(body.user_id || "").trim();
+          const message = String(body.message || "").trim().slice(0, 2000);
+          if (!userId || !message) return jsonRes({ error: "User and reply message required" }, 400);
+          const target = await env.DB.prepare("SELECT id,phone FROM users WHERE id = ?").bind(userId).first();
+          if (!target) return jsonRes({ error: "User not found" }, 404);
+          await env.DB.prepare("INSERT INTO support_messages (id,user_id,uid_text,phone,sender,message,created_at) VALUES (?,?,?,?,?,?,?)").bind(uid("msg"), userId, userId, target.phone, "ADMIN", message, Date.now()).run();
+          return jsonRes({ ok: true });
+        }
+        if (path === "/api/admin/user/reset-password" && request.method === "POST") {
+          const body = await request.json();
+          const userId = String(body.user_id || "").trim();
+          const note = String(body.verification_note || "").trim();
+          if (!userId || body.identity_verified !== true || note.length < 5) return jsonRes({ error: "Identity verification confirmation and note required" }, 400);
+          const target = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(userId).first();
+          if (!target) return jsonRes({ error: "User not found" }, 404);
+          const temporaryPassword = "FW" + randomHex(8) + "!a";
+          const passwordHash = await pbkdf2PasswordHash(temporaryPassword);
+          await env.DB.batch([
+            env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(passwordHash, userId),
+            env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
+            env.DB.prepare("INSERT INTO support_messages (id,user_id,uid_text,phone,sender,message,created_at) SELECT ?,id,id,phone,'ADMIN',?,? FROM users WHERE id = ?").bind(uid("msg"), "Admin reset the password after identity verification. Contact support securely for your temporary password.", Date.now(), userId)
+          ]);
+          return jsonRes({ ok: true, temporary_password: temporaryPassword, sessions_revoked: true });
         }
 
         if (path === "/api/admin/users" && request.method === "GET") {
