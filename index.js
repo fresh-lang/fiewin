@@ -1075,7 +1075,7 @@ export default {
       // Admin APIs
       if (path.startsWith("/api/admin/")) {
         const pin = request.headers.get("X-Admin-Pin") || "";
-        if (!env.ADMIN_PIN || !pin || pin !== String(env.ADMIN_PIN)) {
+        if (!env.ADMIN_PIN || !pin.trim() || pin.trim() !== String(env.ADMIN_PIN).trim()) {
           return jsonRes({ error: "Invalid Admin PIN" }, 403);
         }
 
