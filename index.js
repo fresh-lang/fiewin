@@ -130,30 +130,47 @@ async function callRupayex(env, path, { method = "GET", params = null, formData 
 async function getVerifiedRupayexOrder(env, dep) {
   const orderId = String(dep?.gateway_order_id || "").trim();
   if (!orderId) throw new Error("Deposit gateway order ID missing");
-  const result = await callRupayex(env, "/order-status", {
+
+  const response = await callRupayex(env, "/order-status", {
     method: "GET",
     params: { user_token: getRupayexToken(env), order_id: orderId },
   });
 
-  // RuPayX documents status=true as the API-level success flag.
-  // Never use an unverified callback payload as proof of payment.
-  if (result?.status !== true) {
-    throw new Error("RuPayX order-status API did not confirm the request");
+  // Some gateways use the top-level "status" as the transaction outcome,
+  // not as an API-request success flag. Accept either documented top-level
+  // fields or a nested data object, but always require an exact order and
+  // amount match before using the payment status.
+  const result = response?.data && typeof response.data === "object"
+    ? { ...response.data, ...response }
+    : response;
+  const returnedOrderId = String(
+    result?.order_id ?? result?.data?.order_id ?? ""
+  ).trim();
+  if (!returnedOrderId || returnedOrderId !== orderId) {
+    throw new Error("RuPayX order ID missing or mismatch");
   }
-  if (String(result?.order_id || "").trim() !== orderId) {
-    throw new Error("RuPayX order ID mismatch");
-  }
-  const providerAmount = Number(result?.amount);
+
+  const rawAmount = result?.amount ?? result?.data?.amount;
+  const providerAmount = Number(rawAmount);
   const expectedAmount = roundMoney(dep.amount);
-  if (!Number.isFinite(providerAmount) || roundMoney(providerAmount) !== expectedAmount) {
-    throw new Error("RuPayX payment amount mismatch");
+  if (rawAmount === undefined || rawAmount === null ||
+      !Number.isFinite(providerAmount) ||
+      roundMoney(providerAmount) !== expectedAmount) {
+    throw new Error("RuPayX payment amount missing or mismatch");
   }
-  const paymentStatus = String(result?.payment_status || "").trim().toUpperCase();
-  if (!paymentStatus) throw new Error("RuPayX payment status missing");
+
+  const paymentStatus = String(
+    result?.payment_status ?? result?.data?.payment_status ??
+    result?.transaction_status ?? result?.data?.transaction_status ?? ""
+  ).trim().toUpperCase();
+  if (!paymentStatus) {
+    throw new Error("RuPayX payment status missing");
+  }
+
   return {
     payment_status: paymentStatus,
     amount: roundMoney(providerAmount),
-    utr: String(result?.utr || "").trim(),
+    utr: String(result?.utr ?? result?.data?.utr ?? "").trim(),
   };
 }
 
