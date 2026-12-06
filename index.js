@@ -37,6 +37,38 @@ async function sha256(str) {
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function bytesToHex(bytes) {
+  return Array.from(new Uint8Array(bytes)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function hexToBytes(hex) {
+  if (!/^(?:[0-9a-f]{2})+$/i.test(hex)) throw new Error("Invalid password hash");
+  return new Uint8Array(hex.match(/.{2}/g).map(x => parseInt(x, 16)));
+}
+async function pbkdf2PasswordHash(password, saltHex = randomHex(16), iterations = 210000) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: hexToBytes(saltHex), iterations, hash: "SHA-256" }, key, 256
+  );
+  return `pbkdf2${iterations}${saltHex}${bytesToHex(bits)}`;
+}
+async function verifyPassword(password, storedHash) {
+  const stored = String(storedHash || "");
+  if (stored.startsWith("pbkdf2$")) {
+    const parts = stored.split("$");
+    if (parts.length !== 4) return false;
+    const iterations = Number(parts[1]);
+    if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
+    const computed = await pbkdf2PasswordHash(password, parts[2], iterations);
+    const a = computed.split("$")[3], b = parts[3];
+    if (!/^[0-9a-f]{64}$/i.test(b)) return false;
+    let diff = 0;
+    for (let i = 0; i < 64; i++) diff |= a.charCodeAt(i) ^ b.toLowerCase().charCodeAt(i);
+    return diff === 0;
+  }
+  // Legacy SHA-256 accounts are accepted once, then upgraded to PBKDF2 at login.
+  return stored === await sha256(password);
+}
+
 function roundMoney(n) {
   return Number(Number(n || 0).toFixed(2));
 }
@@ -553,8 +585,8 @@ export default {
         if (!/^[6-9]\d{9}$/.test(phone)) {
           return jsonRes({ error: "Valid 10-digit Indian mobile number dalein" }, 400);
         }
-        if (password.length < 4) {
-          return jsonRes({ error: "Password kam se kam 4 characters ka hona chahiye" }, 400);
+        if (password.length < 8 || password.length > 128) {
+          return jsonRes({ error: "Password 8 se 128 characters ke beech hona chahiye" }, 400);
         }
         const existing = await env.DB.prepare(`SELECT id FROM users WHERE phone = ?`).bind(phone).first();
         if (existing) {
@@ -568,7 +600,7 @@ export default {
         }
 
         const userId = uid("usr");
-        const passHash = await sha256(password);
+        const passHash = await pbkdf2PasswordHash(password);
         const token = uid("tok");
         const inviteCode = genInviteCode();
         const signupBonus = roundMoney(env.SIGNUP_BONUS || 10);
@@ -602,12 +634,20 @@ export default {
         const body = await request.json();
         const phone = String(body.phone || "").trim();
         const password = String(body.password || "");
-        const passHash = await sha256(password);
-        const user = await env.DB.prepare(
-          `SELECT id, phone, name, invite_code, wallet_balance, commission_balance, wager_required FROM users WHERE phone = ? AND password_hash = ?`
-        ).bind(phone, passHash).first();
-        if (!user) {
+        if (!/^[6-9]\d{9}$/.test(phone) || password.length < 1 || password.length > 128) {
           return jsonRes({ error: "Invalid mobile number ya password" }, 401);
+        }
+        const user = await env.DB.prepare(
+          `SELECT id, phone, name, invite_code, wallet_balance, commission_balance, wager_required, password_hash FROM users WHERE phone = ?`
+        ).bind(phone).first();
+        if (!user || !(await verifyPassword(password, user.password_hash))) {
+          return jsonRes({ error: "Invalid mobile number ya password" }, 401);
+        }
+        if (!String(user.password_hash || "").startsWith("pbkdf2$")) {
+          const upgradedHash = await pbkdf2PasswordHash(password);
+          await env.DB.prepare(
+            `UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?`
+          ).bind(upgradedHash, user.id, user.password_hash).run();
         }
         const token = uid("tok");
         const now = Date.now();
