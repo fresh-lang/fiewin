@@ -1496,7 +1496,7 @@ export default {
         const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
         const cookieToken = (request.headers.get("Cookie") || "").split(";").map(part => part.trim()).find(part => part.startsWith("fiewin_admin_session="))?.slice("fiewin_admin_session=".length) || "";
         const sessionToken = request.headers.get("X-Admin-Session") || bearerToken || cookieToken;
-        if (!sessionToken || sessionToken.length !== 64) return jsonRes({ error: "Admin session header missing or invalid. Please unlock again." }, 401);
+        if (!sessionToken || sessionToken.length !== 64) return jsonRes({ error: "Admin session header missing or invalid. Please unlock again. [diagnostic: path=" + path + "; x_admin_session=" + (!!request.headers.get("X-Admin-Session")) + "; bearer=" + (!!bearerToken) + "; cookie=" + (!!cookieToken) + "; token_length=" + sessionToken.length + "]" }, 401);
         const adminSession = await env.DB.prepare("SELECT token FROM admin_sessions WHERE token = ? AND expires_at > ?").bind(sessionToken, Date.now()).first();
         if (!adminSession) return jsonRes({ error: "Admin session not found in database or expired. Please unlock again." }, 401);
         await env.DB.prepare("UPDATE admin_sessions SET expires_at = ? WHERE token = ?").bind(Date.now() + 30 * 24 * 60 * 60 * 1000, sessionToken).run();
