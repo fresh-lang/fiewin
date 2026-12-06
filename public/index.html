@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FieWin — Rupayex Wallet, Card, Casino, Slots & Parity</title>
+  <style>
+    :root {
+      --bg: #090d16; --card: #121929; --card-2: #192238; --text: #f8fafc; --muted: #94a3b8;
+      --green: #10b981; --red: #ef4444; --violet: #a855f7; --gold: #f59e0b; --accent: #38bdf8;
+      --big: #f97316; --small: #3b82f6; --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 86px; }
+    .container { max-width: 500px; margin: 0 auto; padding: 12px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card); padding: 11px 14px; border-radius: 14px; border: 1px solid var(--border);
+      position: sticky; top: 8px; z-index: 30;
+    }
+    .brand { font-weight: 900; font-size: 18px; letter-spacing: 0.5px; color: var(--accent); }
+    .wallet-box { display: flex; align-items: center; gap: 6px; }
+    .bal { background: var(--card-2); padding: 6px 10px; border-radius: 10px; font-weight: 800; font-size: 13px; color: #34d399; }
+    .btn { border: none; border-radius: 10px; padding: 8px 11px; font-weight: 700; font-size: 12px; cursor: pointer; color: #fff; background: var(--accent); }
+    .btn:active { transform: scale(0.97); }
+    .btn-green { background: var(--green); }
+    .btn-red { background: var(--red); }
+    .btn-violet { background: var(--violet); }
+    .btn-gold { background: var(--gold); color: #090d16; }
+    .btn-big { background: var(--big); }
+    .btn-small { background: var(--small); }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-top: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .section-title { font-size: 14px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .mode-pill { padding: 8px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); color: var(--muted); font-weight: 800; font-size: 12px; cursor: pointer; }
+    .mode-pill.active { background: var(--accent); color: #06101d; border-color: transparent; }
+    .timer-banner { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #0f172a, #1e3a8a); padding: 12px 14px; border-radius: 12px; }
+    .countdown { font-size: 24px; font-weight: 900; color: #fde047; font-variant-numeric: tabular-nums; }
+    .lock-pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(239,68,68,0.2); color: #fca5a5; display: none; }
+    .colour-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .colour-btn { padding: 11px 6px; border-radius: 12px; font-weight: 800; font-size: 13px; border: none; color: #fff; cursor: pointer; }
+    .size-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .size-btn { padding: 11px; border-radius: 12px; font-weight: 800; font-size: 14px; border: none; color: #fff; cursor: pointer; }
+    .num-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+    .num-btn { padding: 10px; border-radius: 10px; font-weight: 800; font-size: 15px; border: 1px solid var(--border); background: var(--card-2); color: #fff; cursor: pointer; }
+    .chip { padding: 6px 10px; border-radius: 8px; background: var(--card-2); border: 1px solid var(--border); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .chip.active { background: var(--gold); color: #090d16; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: #fff; font-size: 14px; outline: none; }
+    .history-dot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 11px; font-weight: 800; color: #fff; }
+    .dot-green { background: var(--green); } .dot-red { background: var(--red); } .dot-violet { background: var(--violet); }
+    .game-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .game-tile { background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; cursor: pointer; text-align: left; }
+    .game-badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: rgba(56,189,248,0.15); color: var(--accent); display: inline-block; }
+    .slot-stage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #070b14; border: 1px solid rgba(245,158,11,0.35); border-radius: 12px; padding: 12px; margin-top: 10px; }
+    .reel-box { background: var(--card); border-radius: 10px; padding: 14px 6px; text-align: center; font-size: 16px; font-weight: 900; color: #fde047; border: 1px solid var(--border); }
+    .card-chip { display: inline-block; background: #fff; color: #090d16; font-weight: 900; padding: 4px 8px; border-radius: 6px; font-size: 12px; margin-right: 4px; }
+    .card-chip.red-suit { color: #dc2626; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); max-width: 500px; margin: 0 auto; z-index: 30; padding: 6px 4px; }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 6px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .nav-btn.active { color: var(--accent); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 440px; padding: 16px; max-height: 90vh; overflow-y: auto; }
+    .list-item { padding: 9px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+    .list-item:last-child { border-bottom: none; }
+    .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); font-size: 13px; font-weight: 600; z-index: 99; display: none; }
+    .stat-box { background: var(--card-2); padding: 12px; border-radius: 12px; flex: 1; text-align: center; }
+    a.admin-link { color: var(--muted); font-size: 11px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <div class="brand">FieWin</div>
+        <div class="muted" id="userLabel">Guest • <a href="admin.html" class="admin-link">Admin</a></div>
+      </div>
+      <div class="wallet-box" id="authActions">
+        <button class="btn btn-ghost" onclick="openAuthModal('login')">Login</button>
+        <button class="btn btn-gold" onclick="openAuthModal('register')">Join</button>
+      </div>
+      <div class="wallet-box" id="walletActions" style="display:none;">
+        <div class="bal" id="walletBal">₹0.00</div>
+        <button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button>
+        <button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button>
+      </div>
+    </div>
+
+    <div id="tab-wingo" class="card">
+      <div class="mode-switch">
+        <button class="mode-pill active" id="mode1M" onclick="setWingoMode('1M')">Fast Parity 1 Min</button>
+        <button class="mode-pill" id="mode3M" onclick="setWingoMode('3M')">Parity 3 Min</button>
+      </div>
+      <div class="timer-banner">
+        <div>
+          <div class="muted">Period ID</div>
+          <div style="font-weight:800;font-size:15px;" id="periodId">--</div>
+          <span class="lock-pill" id="lockPill">LOCKED</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="muted">Time Remaining</div>
+          <div class="countdown" id="countdown">--s</div>
+        </div>
+      </div>
+      <div class="colour-grid">
+        <button class="colour-btn btn-green" onclick="placeWingoBet('COLOUR','GREEN')">Green 1.96x</button>
+        <button class="colour-btn btn-violet" onclick="placeWingoBet('COLOUR','VIOLET')">Violet 4.5x</button>
+        <button class="colour-btn btn-red" onclick="placeWingoBet('COLOUR','RED')">Red 1.96x</button>
+      </div>
+      <div class="size-grid">
+        <button class="size-btn btn-big" onclick="placeWingoBet('SIZE','BIG')">BIG (5-9) • 1.96x</button>
+        <button class="size-btn btn-small" onclick="placeWingoBet('SIZE','SMALL')">SMALL (0-4) • 1.96x</button>
+      </div>
+      <div class="num-grid">
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','0')">0</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','1')">1</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','2')">2</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','3')">3</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','4')">4</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','5')">5</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','6')">6</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','7')">7</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','8')">8</button>
+        <button class="num-btn" onclick="placeWingoBet('NUMBER','9')">9</button>
+      </div>
+      <div class="row mt-3">
+        <span class="muted">Stake:</span>
+        <button class="chip active" onclick="setStake(10, this)">₹10</button>
+        <button class="chip" onclick="setStake(50, this)">₹50</button>
+        <button class="chip" onclick="setStake(100, this)">₹100</button>
+        <button class="chip" onclick="setStake(500, this)">₹500</button>
+        <input type="number" id="stakeInput" value="10" min="10" style="width:80px;padding:6px 8px;" onchange="currentStake=Number(this.value)||10" />
+      </div>
+      <div class="mt-3">
+        <div class="section-title"><span>Game Record (Number & Size)</span></div>
+        <div class="row" id="resultHistory"></div>
+      </div>
+      <div class="mt-3">
+        <div class="section-title"><span>My Orders</span></div>
+        <div id="myWingoBets"><div class="muted">No bets yet</div></div>
+      </div>
+    </div>
+
+    <div id="tab-casino" class="card" style="display:none;">
+      <div class="section-title"><span>Slots & Real Deck Casino Tables</span></div>
+      <div class="game-grid">
+        <div class="game-tile" onclick="openGame('SLOTS')">
+          <span class="game-badge">UP TO 10X</span>
+          <div style="font-weight:800;margin-top:6px;">777 Royal Slots</div>
+          <div class="muted">3-reel spin machine</div>
+        </div>
+        <div class="game-tile" onclick="openGame('DRAGON_TIGER')">
+          <span class="game-badge">52-CARD DECK</span>
+          <div style="font-weight:800;margin-top:6px;">Dragon vs Tiger</div>
+          <div class="muted">High card wins (1.95x)</div>
+        </div>
+        <div class="game-tile" onclick="openGame('ANDAR_BAHAR')">
+          <span class="game-badge">JOKER DRAW</span>
+          <div style="font-weight:800;margin-top:6px;">Andar Bahar</div>
+          <div class="muted">Joker rank match (1.9x)</div>
+        </div>
+      </div>
+      <div id="casinoBox" class="card" style="display:none;background:var(--card-2);">
+        <div class="section-title">
+          <span id="casTitle">Game</span>
+          <button class="btn btn-ghost" style="padding:4px 8px;" onclick="document.getElementById('casinoBox').style.display='none'">Close</button>
+        </div>
+        <div id="casChoiceRow" class="row mt-2"></div>
+        <div id="slotStage" class="slot-stage" style="display:none;">
+          <div class="reel-box" id="reel0">7</div>
+          <div class="reel-box" id="reel1">7</div>
+          <div class="reel-box" id="reel2">7</div>
+        </div>
+        <div class="row mt-2">
+          <input type="number" id="casAmount" value="20" min="10" style="max-width:120px;" />
+          <button class="btn btn-gold" onclick="playCasino()">Play Round</button>
+        </div>
+        <div id="casOutput" class="mt-3" style="font-size:13px;"></div>
+      </div>
+    </div>
+
+    <div id="tab-cards" class="card" style="display:none;">
+      <div class="section-title"><span>Teen Patti & Rummy Card Tables</span></div>
+      <div class="game-grid">
+        <div class="game-tile" onclick="openGame('TEEN_PATTI')">
+          <span class="game-badge">3-CARD HAND</span>
+          <div style="font-weight:800;margin-top:6px;">Teen Patti Showdown</div>
+          <div class="muted">Trail &gt; Pure Seq &gt; Seq &gt; Color &gt; Pair</div>
+        </div>
+        <div class="game-tile" onclick="openGame('RUMMY')">
+          <span class="game-badge">7-CARD RUMMY</span>
+          <div style="font-weight:800;margin-top:6px;">Rummy Deadwood</div>
+          <div class="muted">Melds &amp; runs reduce deadwood</div>
+        </div>
+      </div>
+      <div id="cardsBox" class="card" style="display:none;background:var(--card-2);">
+        <div class="section-title">
+          <span id="crdTitle">Card Table</span>
+          <button class="btn btn-ghost" style="padding:4px 8px;" onclick="document.getElementById('cardsBox').style.display='none'">Close</button>
+        </div>
+        <div class="row mt-2">
+          <input type="number" id="crdAmount" value="20" min="10" style="max-width:120px;" />
+          <button class="btn btn-gold" onclick="playCards()">Deal Cards</button>
+        </div>
+        <div id="crdOutput" class="mt-3" style="font-size:13px;"></div>
+      </div>
+    </div>
+
+    <div id="tab-promo" class="card" style="display:none;">
+      <div class="section-title"><span>FieWin Invite &amp; Daily Check-in</span></div>
+      <div class="row">
+        <div class="stat-box">
+          <div class="muted">My Invite Code</div>
+          <div style="font-weight:900;font-size:16px;color:var(--accent);margin-top:4px;" id="myInviteCode">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted">Team Members</div>
+          <div style="font-weight:900;font-size:16px;margin-top:4px;" id="myTeamCount">0</div>
+        </div>
+      </div>
+      <div class="card" style="background:var(--card-2);">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <div class="muted">Unclaimed Commission</div>
+            <div style="font-weight:900;font-size:18px;color:#34d399;" id="commBal">₹0.00</div>
+          </div>
+          <button class="btn btn-green" onclick="claimCommission()">Transfer to Wallet</button>
+        </div>
+        <div class="muted mt-2">Earn 5% on friend's deposit approval + 1% on every bet!</div>
+      </div>
+      <div class="card" style="background:var(--card-2);">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <div style="font-weight:800;">Daily Check-In Bonus</div>
+            <div class="muted" id="streakText">Streak: 0 days</div>
+          </div>
+          <button class="btn btn-gold" id="checkinBtn" onclick="doCheckin()">Claim Daily</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-wallet" class="card" style="display:none;">
+      <div class="muted" style="margin-bottom:8px;">Turnover Remaining for Withdraw: <strong id="wagerLeft" style="color:#fde047;">₹0.00</strong></div>
+      <div class="section-title"><span>Rupayex Deposit Orders</span></div>
+      <div id="depositList"><div class="muted">Login to view deposits</div></div>
+      <div class="section-title mt-3"><span>Rupayex Payouts</span></div>
+      <div id="withdrawList"><div class="muted">Login to view withdrawals</div></div>
+      <div class="section-title mt-3"><span>Ledger</span></div>
+      <div id="txList"><div class="muted">Login to view transactions</div></div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" data-tab="wingo" onclick="switchTab('wingo')"><span>🎯</span>Parity</button>
+    <button class="nav-btn" data-tab="casino" onclick="switchTab('casino')"><span>🎰</span>Casino</button>
+    <button class="nav-btn" data-tab="cards" onclick="switchTab('cards')"><span>🃏</span>Cards</button>
+    <button class="nav-btn" data-tab="promo" onclick="switchTab('promo')"><span>🎁</span>Invite</button>
+    <button class="nav-btn" data-tab="wallet" onclick="switchTab('wallet')"><span>💳</span>Wallet</button>
+  </div>
+
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="section-title">
+        <span id="authTitle">Login to FieWin</span>
+        <button class="btn btn-ghost" style="padding:4px 8px;" onclick="closeModal('authModal')">X</button>
+      </div>
+      <div id="regExtras" style="display:none;">
+        <div class="mt-2"><label class="muted">Full Name</label><input type="text" id="authName" placeholder="Your Name" /></div>
+        <div class="mt-2"><label class="muted">Invite Code (Optional)</label><input type="text" id="authRef" placeholder="e.g. FW12345" /></div>
+      </div>
+      <div class="mt-2"><label class="muted">Mobile Number (10 digits)</label><input type="tel" id="authPhone" placeholder="9876543210" maxlength="10" /></div>
+      <div class="mt-2"><label class="muted">Password</label><input type="password" id="authPass" placeholder="Password" /></div>
+      <button class="btn btn-gold mt-3" style="width:100%;" onclick="submitAuth()">Continue</button>
+    </div>
+  </div>
+
+  <!-- Rupayex Deposit Modal -->
+  <div class="modal-backdrop" id="depositModal">
+    <div class="modal">
+      <div class="section-title">
+        <span>Deposit via Rupayex Gateway</span>
+        <button class="btn btn-ghost" style="padding:4px 8px;" onclick="closeModal('depositModal')">X</button>
+      </div>
+      <div class="mt-2"><label class="muted">Amount (₹100 - ₹1,00,000)</label><input type="number" id="depAmount" value="100" min="100" max="100000" /></div>
+      <button class="btn btn-green mt-3" style="width:100%;" onclick="createRupayexDeposit()">Pay via Rupayex</button>
+      <div id="depOrderBox" class="mt-3" style="display:none;background:var(--card-2);padding:10px;border-radius:10px;">
+        <div class="muted">Order ID: <strong id="activeOrderId" style="color:#fff;">--</strong></div>
+        <div class="row mt-2">
+          <a id="payLinkBtn" href="#" target="_blank" class="btn btn-gold" style="text-decoration:none;">Open Payment Page</a>
+          <button class="btn btn-ghost" onclick="verifyRupayexOrder()">Check Status</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rupayex Payout Withdraw Modal -->
+  <div class="modal-backdrop" id="withdrawModal">
+    <div class="modal">
+      <div class="section-title">
+        <span>Withdraw via Rupayex Payout</span>
+        <button class="btn btn-ghost" style="padding:4px 8px;" onclick="closeModal('withdrawModal')">X</button>
+      </div>
+      <div class="mt-2">
+        <label class="muted">Payout Method</label>
+        <select id="wdMethod" onchange="toggleWdMethod()">
+          <option value="upi">UPI Transfer</option>
+          <option value="bank">Bank Transfer</option>
+        </select>
+      </div>
+      <div class="mt-2"><label class="muted">Amount (₹)</label><input type="number" id="wdAmount" value="200" min="200" /></div>
+      <div class="mt-2"><label class="muted">Account Holder Name</label><input type="text" id="wdHolder" placeholder="Full Name" /></div>
+      <div id="wdUpiFields" class="mt-2">
+        <label class="muted">UPI ID</label>
+        <input type="text" id="wdUpi" placeholder="yourname@okaxis" />
+      </div>
+      <div id="wdBankFields" style="display:none;">
+        <div class="mt-2"><label class="muted">Account Number</label><input type="text" id="wdAccNum" placeholder="Bank Account Number" /></div>
+        <div class="mt-2"><label class="muted">IFSC Code</label><input type="text" id="wdIfsc" placeholder="SBIN0001234" /></div>
+        <div class="mt-2"><label class="muted">Bank Name</label><input type="text" id="wdBankName" placeholder="State Bank of India" /></div>
+      </div>
+      <button class="btn btn-gold mt-3" style="width:100%;" onclick="submitWithdraw()">Submit Payout Request</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_BASE = window.API_BASE || "";
+    let token = localStorage.getItem("fiewin_token") || "";
+    let user = JSON.parse(localStorage.getItem("fiewin_user") || "null");
+    let config = { min_deposit: 100, min_withdraw: 200 };
+    let wingoMode = "1M", currentStake = 10, roundEndTime = 0, clockOffset = 0;
+    let casGame = null, casChoice = "", crdGame = null, authMode = "login";
+    let lastCreatedOrderId = "";
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => (el.style.display = "none"), 2800);
+    }
+    function openModal(id) {
+      if (id === "withdrawModal" && user?.name && !document.getElementById("wdHolder").value) {
+        document.getElementById("wdHolder").value = user.name;
+      }
+      document.getElementById(id).classList.add("open");
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function toggleWdMethod() {
+      const m = document.getElementById("wdMethod").value;
+      document.getElementById("wdUpiFields").style.display = m === "upi" ? "block" : "none";
+      document.getElementById("wdBankFields").style.display = m === "bank" ? "block" : "none";
+    }
+    function openAuthModal(mode) {
+      authMode = mode;
+      document.getElementById("authTitle").textContent = mode === "login" ? "Login to FieWin" : "Join FieWin";
+      document.getElementById("regExtras").style.display = mode === "register" ? "block" : "none";
+      const urlRef = new URLSearchParams(location.search).get("ref");
+      if (urlRef) document.getElementById("authRef").value = urlRef;
+      openModal("authModal");
+    }
+    function switchTab(tab) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      ["wingo", "casino", "cards", "promo", "wallet"].forEach(t => {
+        document.getElementById("tab-" + t).style.display = t === tab ? "block" : "none";
+      });
+      if (tab === "wallet") loadWallet();
+      if (tab === "promo") loadPromo();
+    }
+    function setWingoMode(mode) {
+      wingoMode = mode;
+      document.getElementById("mode1M").classList.toggle("active", mode === "1M");
+      document.getElementById("mode3M").classList.toggle("active", mode === "3M");
+      loadWingoState();
+    }
+    function setStake(val, btn) {
+      currentStake = val;
+      document.getElementById("stakeInput").value = val;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+    function renderCardChips(list) {
+      if (!Array.isArray(list)) return "";
+      return list.map(code => {
+        const isRed = code.includes("♥") || code.includes("♦");
+        return `<span class="card-chip ${isRed ? "red-suit" : ""}">${code}</span>`;
+      }).join("");
+    }
+    function renderAuthUI() {
+      if (token && user) {
+        document.getElementById("authActions").style.display = "none";
+        document.getElementById("walletActions").style.display = "flex";
+        document.getElementById("userLabel").innerHTML = `${user.name} (${user.phone}) • <a href="admin.html" class="admin-link">Admin</a>`;
+        document.getElementById("walletBal").textContent = `₹${Number(user.wallet_balance || 0).toFixed(2)}`;
+      } else {
+        document.getElementById("authActions").style.display = "flex";
+        document.getElementById("walletActions").style.display = "none";
+      }
+    }
+    async function api(path, opts = {}) {
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+    async function submitAuth() {
+      try {
+        const phone = document.getElementById("authPhone").value.trim();
+        const password = document.getElementById("authPass").value;
+        const name = document.getElementById("authName").value.trim();
+        const invite_code = document.getElementById("authRef").value.trim();
+        const data = await api(authMode === "login" ? "/api/auth/login" : "/api/auth/register", {
+          method: "POST", body: JSON.stringify({ phone, password, name, invite_code })
+        });
+        token = data.token; user = data.user;
+        localStorage.setItem("fiewin_token", token);
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI(); closeModal("authModal");
+        toast("Welcome to FieWin!"); loadWingoState();
+      } catch (e) { toast(e.message); }
+    }
+    async function createRupayexDeposit() {
+      try {
+        const amount = Number(document.getElementById("depAmount").value);
+        const res = await api("/api/wallet/deposit/create-order", {
+          method: "POST", body: JSON.stringify({ amount })
+        });
+        lastCreatedOrderId = res.order_id;
+        document.getElementById("activeOrderId").textContent = res.order_id;
+        document.getElementById("depOrderBox").style.display = "block";
+        const linkEl = document.getElementById("payLinkBtn");
+        if (res.payment_url) {
+          linkEl.href = res.payment_url;
+          linkEl.style.display = "inline-block";
+          window.open(res.payment_url, "_blank");
+        } else {
+          linkEl.style.display = "none";
+        }
+        toast(`Order ${res.order_id} created`);
+        loadWallet();
+      } catch (e) { toast(e.message); }
+    }
+    async function verifyRupayexOrder(orderIdOverride = "") {
+      try {
+        const oid = orderIdOverride || lastCreatedOrderId;
+        if (!oid) return toast("Order ID nahi mila");
+        const res = await api("/api/wallet/deposit/verify", {
+          method: "POST", body: JSON.stringify({ order_id: oid })
+        });
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI();
+        toast(`Status: ${res.payment_status}`);
+        loadWallet();
+      } catch (e) { toast(e.message); }
+    }
+    async function checkPayoutStatus(payoutId) {
+      try {
+        const res = await api(`/api/wallet/withdraw/status?payout_id=${encodeURIComponent(payoutId)}`);
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI();
+        toast(`Payout Status: ${res.status}`);
+        loadWallet();
+      } catch (e) { toast(e.message); }
+    }
+    async function submitWithdraw() {
+      try {
+        const amount = Number(document.getElementById("wdAmount").value);
+        const method = document.getElementById("wdMethod").value;
+        const account_holder = document.getElementById("wdHolder").value.trim();
+        const upi_id = document.getElementById("wdUpi").value.trim();
+        const account_number = document.getElementById("wdAccNum").value.trim();
+        const ifsc_code = document.getElementById("wdIfsc").value.trim();
+        const bank_name = document.getElementById("wdBankName").value.trim();
+
+        const res = await api("/api/wallet/withdraw", {
+          method: "POST",
+          body: JSON.stringify({ amount, method, account_holder, upi_id, account_number, ifsc_code, bank_name })
+        });
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI(); closeModal("withdrawModal");
+        toast(`Payout ${res.payout_id} (${res.status}) submitted!`);
+        loadWallet();
+      } catch (e) { toast(e.message); }
+    }
+    async function loadPromo() {
+      if (!token) return;
+      try {
+        const d = await api("/api/promo/status");
+        document.getElementById("myInviteCode").textContent = d.invite_code || "--";
+        document.getElementById("myTeamCount").textContent = d.team_count;
+        document.getElementById("commBal").textContent = `₹${Number(d.commission_balance).toFixed(2)}`;
+        document.getElementById("streakText").textContent = `Streak: ${d.checkin_streak} days`;
+        const btn = document.getElementById("checkinBtn");
+        btn.disabled = d.checked_in_today;
+        btn.textContent = d.checked_in_today ? "Claimed Today" : "Claim Daily";
+      } catch (e) {}
+    }
+    async function doCheckin() {
+      try {
+        const res = await api("/api/promo/checkin", { method: "POST" });
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI(); toast(`Daily bonus ₹${res.reward} added!`); loadPromo();
+      } catch (e) { toast(e.message); }
+    }
+    async function claimCommission() {
+      try {
+        const res = await api("/api/promo/claim-commission", { method: "POST" });
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI(); toast(`₹${res.claimed} commission transferred!`); loadPromo();
+      } catch (e) { toast(e.message); }
+    }
+    async function loadWallet() {
+      if (!token) return;
+      try {
+        const data = await api("/api/wallet");
+        user.wallet_balance = data.balance; user.wager_required = data.wager_required;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI();
+        document.getElementById("wagerLeft").textContent = `₹${Number(data.wager_required || 0).toFixed(2)}`;
+
+        document.getElementById("depositList").innerHTML = (data.deposits || []).length
+          ? data.deposits.map(d => `
+            <div class="list-item">
+              <div><strong>₹${d.amount}</strong> • <code>${d.gateway_order_id || d.id}</code>${d.utr ? ` • UTR:${d.utr}` : ""}</div>
+              <div class="row">
+                <strong>${d.status}</strong>
+                ${d.gateway_order_id && d.status === "PENDING" ? `<button class="btn btn-ghost" style="padding:4px 8px;" onclick="verifyRupayexOrder('${d.gateway_order_id}')">Verify</button>` : ""}
+              </div>
+            </div>`).join("")
+          : `<div class="muted">No deposits</div>`;
+
+        document.getElementById("withdrawList").innerHTML = (data.withdrawals || []).length
+          ? data.withdrawals.map(w => `
+            <div class="list-item">
+              <div><strong>₹${w.amount}</strong> (${w.method}) • <code>${w.gateway_payout_id || w.id}</code></div>
+              <div class="row">
+                <strong>${w.status}</strong>
+                ${w.gateway_payout_id ? `<button class="btn btn-ghost" style="padding:4px 8px;" onclick="checkPayoutStatus('${w.gateway_payout_id}')">Status</button>` : ""}
+              </div>
+            </div>`).join("")
+          : `<div class="muted">No withdrawals</div>`;
+
+        document.getElementById("txList").innerHTML = (data.transactions || []).length
+          ? data.transactions.map(t => `<div class="list-item"><span>${t.game} • ${t.type}</span><strong>${t.amount >= 0 ? "+" : ""}₹${t.amount}</strong></div>`).join("")
+          : `<div class="muted">No transactions</div>`;
+      } catch (e) {}
+    }
+    async function loadWingoState() {
+      try {
+        const data = await api(`/api/wingo/state?mode=${wingoMode}`);
+        const r = data.activeRound;
+        document.getElementById("periodId").textContent = r.period_id;
+        roundEndTime = Number(r.end_time);
+        clockOffset = Number(r.server_now) - Date.now();
+        document.getElementById("resultHistory").innerHTML = (data.history || []).map(h => {
+          const col = String(h.winning_colour || "");
+          const cls = col.includes("GREEN") ? "dot-green" : col.includes("RED") ? "dot-red" : "dot-violet";
+          const sz = h.winning_size === "BIG" ? "B" : "S";
+          return `<span class="history-dot ${cls}" title="#${h.period_id} (${h.winning_size})">${h.winning_number}${sz}</span>`;
+        }).join("");
+        if (token && Array.isArray(data.myBets)) {
+          document.getElementById("myWingoBets").innerHTML = data.myBets.length
+            ? data.myBets.slice(0, 8).map(b => `<div class="list-item"><span>#${b.period_id} • ${b.bet_value} (₹${b.amount})</span><strong>${b.status}${b.payout > 0 ? ` +₹${b.payout}` : ""}</strong></div>`).join("")
+            : `<div class="muted">No bets yet</div>`;
+        }
+      } catch (e) {}
+    }
+    async function placeWingoBet(bet_type, bet_value) {
+      try {
+        const res = await api("/api/wingo/bet", {
+          method: "POST", body: JSON.stringify({ mode: wingoMode, amount: currentStake, bet_type, bet_value })
+        });
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI(); toast(`Bet ₹${currentStake} on ${bet_value}`); loadWingoState();
+      } catch (e) { toast(e.message); }
+    }
+    function openGame(game) {
+      if (game === "TEEN_PATTI" || game === "RUMMY") {
+        crdGame = game;
+        document.getElementById("cardsBox").style.display = "block";
+        document.getElementById("crdTitle").textContent = game === "TEEN_PATTI" ? "Teen Patti Showdown" : "Rummy Deadwood";
+        document.getElementById("crdOutput").innerHTML = "";
+        return;
+      }
+      casGame = game;
+      document.getElementById("casinoBox").style.display = "block";
+      document.getElementById("casTitle").textContent = game.replace("_", " ");
+      document.getElementById("casOutput").innerHTML = "";
+      document.getElementById("slotStage").style.display = game === "SLOTS" ? "grid" : "none";
+      const row = document.getElementById("casChoiceRow");
+      if (game === "DRAGON_TIGER") {
+        casChoice = "DRAGON";
+        row.innerHTML = `<button class="chip active" onclick="pickCas('DRAGON',this)">Dragon</button><button class="chip" onclick="pickCas('TIGER',this)">Tiger</button><button class="chip" onclick="pickCas('TIE',this)">Tie (8x)</button>`;
+      } else if (game === "ANDAR_BAHAR") {
+        casChoice = "ANDAR";
+        row.innerHTML = `<button class="chip active" onclick="pickCas('ANDAR',this)">Andar</button><button class="chip" onclick="pickCas('BAHAR',this)">Bahar</button>`;
+      } else {
+        casChoice = "SPIN";
+        row.innerHTML = `<span class="muted">3x 777 = 10x • 3x Same = 4x • Pair = 1.4x</span>`;
+      }
+    }
+    function pickCas(val, btn) {
+      casChoice = val;
+      document.querySelectorAll("#casChoiceRow .chip").forEach(c => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+    async function playCasino() {
+      try {
+        const amount = Number(document.getElementById("casAmount").value);
+        if (casGame === "SLOTS") ["reel0", "reel1", "reel2"].forEach(id => (document.getElementById(id).textContent = "⟳"));
+        const res = await api("/api/game/play", { method: "POST", body: JSON.stringify({ game: casGame, amount, choice: casChoice }) });
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI();
+        const o = res.outcome || {};
+        if (casGame === "SLOTS" && Array.isArray(o.reels)) {
+          document.getElementById("reel0").textContent = o.reels[0];
+          document.getElementById("reel1").textContent = o.reels[1];
+          document.getElementById("reel2").textContent = o.reels[2];
+        }
+        const badge = res.win_amount > 0
+          ? `<div style="color:#34d399;font-weight:900;">WON ₹${res.win_amount}!</div>`
+          : `<div style="color:#f87171;font-weight:800;">NO WIN</div>`;
+        document.getElementById("casOutput").innerHTML = `${badge}<div class="muted mt-2">${JSON.stringify(o)}</div>`;
+      } catch (e) { toast(e.message); }
+    }
+    async function playCards() {
+      try {
+        const amount = Number(document.getElementById("crdAmount").value);
+        const res = await api("/api/game/play", { method: "POST", body: JSON.stringify({ game: crdGame, amount, choice: "PLAY" }) });
+        user.wallet_balance = res.balance;
+        localStorage.setItem("fiewin_user", JSON.stringify(user));
+        renderAuthUI();
+        const o = res.outcome || {};
+        const head = res.win_amount > 0
+          ? `<div style="color:#34d399;font-weight:900;">YOU WON ₹${res.win_amount}!</div>`
+          : `<div style="color:#f87171;font-weight:800;">DEALER / TABLE WON</div>`;
+        if (crdGame === "TEEN_PATTI") {
+          document.getElementById("crdOutput").innerHTML = `${head}
+            <div class="mt-2">You: ${renderCardChips(o.playerCards)} <span class="muted">${o.playerHand}</span></div>
+            <div class="mt-2">Dealer: ${renderCardChips(o.dealerCards)} <span class="muted">${o.dealerHand}</span></div>`;
+        } else {
+          document.getElementById("crdOutput").innerHTML = `${head}
+            <div class="mt-2">Your 7 Cards: ${renderCardChips(o.playerCards)}</div>
+            <div class="muted mt-2">Deadwood: <strong>${o.playerDeadwood}</strong> (Melds: ${(o.playerMelds || []).join(", ") || "None"}) • Dealer Deadwood: <strong>${o.dealerDeadwood}</strong></div>`;
+        }
+      } catch (e) { toast(e.message); }
+    }
+    setInterval(() => {
+      if (!roundEndTime) return;
+      const nowServer = Date.now() + clockOffset;
+      const left = Math.max(0, Math.ceil((roundEndTime - nowServer) / 1000));
+      document.getElementById("countdown").textContent = `${left}s`;
+      document.getElementById("lockPill").style.display = left <= 5 && left > 0 ? "inline-block" : "none";
+      if (left === 0) setTimeout(() => { loadWingoState(); if (token) loadWallet(); }, 1200);
+    }, 500);
+    (async function init() {
+      renderAuthUI();
+      try { const cfg = await fetch(`${API_BASE}/api/config`).then(r => r.json()); config = { ...config, ...cfg }; } catch (e) {}
+      loadWingoState();
+      if (token) loadWallet();
+    })();
+  </script>
+</body>
+</html>
