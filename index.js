@@ -127,6 +127,36 @@ async function callRupayex(env, path, { method = "GET", params = null, formData 
   return json;
 }
 
+async function getVerifiedRupayexOrder(env, dep) {
+  const orderId = String(dep?.gateway_order_id || "").trim();
+  if (!orderId) throw new Error("Deposit gateway order ID missing");
+  const result = await callRupayex(env, "/order-status", {
+    method: "GET",
+    params: { user_token: getRupayexToken(env), order_id: orderId },
+  });
+
+  // RuPayX documents status=true as the API-level success flag.
+  // Never use an unverified callback payload as proof of payment.
+  if (result?.status !== true) {
+    throw new Error("RuPayX order-status API did not confirm the request");
+  }
+  if (String(result?.order_id || "").trim() !== orderId) {
+    throw new Error("RuPayX order ID mismatch");
+  }
+  const providerAmount = Number(result?.amount);
+  const expectedAmount = roundMoney(dep.amount);
+  if (!Number.isFinite(providerAmount) || roundMoney(providerAmount) !== expectedAmount) {
+    throw new Error("RuPayX payment amount mismatch");
+  }
+  const paymentStatus = String(result?.payment_status || "").trim().toUpperCase();
+  if (!paymentStatus) throw new Error("RuPayX payment status missing");
+  return {
+    payment_status: paymentStatus,
+    amount: roundMoney(providerAmount),
+    utr: String(result?.utr || "").trim(),
+  };
+}
+
 // --- Real 52-Card Deck & Evaluators ---
 const SUITS = ["♠", "♥", "♦", "♣"];
 const RANKS = [
@@ -764,29 +794,29 @@ export default {
         if (!dep) return jsonRes({ error: "Order not found" }, 404);
 
         const now = Date.now();
-        // Always verify via /api/order-status when token is configured; fallback to payload status if needed
-        let statusVal = String(payload.status || payload.payment_status || "").toUpperCase();
-        let utrVal = String(payload.utr || "").trim();
-
-        if (getRupayexToken(env)) {
-          try {
-            const st = await callRupayex(env, "/order-status", {
-              method: "GET",
-              params: { user_token: getRupayexToken(env), order_id: orderId },
-            });
-            if (st && st.payment_status) statusVal = String(st.payment_status).toUpperCase();
-            if (st && st.utr) utrVal = String(st.utr).trim();
-          } catch (_) {}
+        // Callback data is only a notification. Credit/status changes require a
+        // successful authenticated RuPayX status lookup with matching order and amount.
+        let verified;
+        try {
+          verified = await getVerifiedRupayexOrder(env, dep);
+        } catch (err) {
+          return jsonRes({ error: "Payment verification pending; no wallet credit applied", order_id: orderId }, 503);
         }
+        const statusVal = verified.payment_status;
+        const utrVal = verified.utr;
 
         if (statusVal === "SUCCESS" || statusVal === "PAID" || statusVal === "COMPLETED") {
           await finalizeDepositSuccess(env, dep, utrVal, now);
-        } else if (statusVal === "FAILED" || statusVal === "REJECTED" || statusVal === "CANCELLED") {
+        } else if (statusVal === "FAILED" || statusVal === "REJECTED" || statusVal === "CANCELLED" || statusVal === "EXPIRED") {
           await env.DB.prepare(
             `UPDATE deposits SET status = ?, reviewed_at = ? WHERE id = ? AND credited = 0`
           ).bind(statusVal, now, dep.id).run();
+        } else {
+          await env.DB.prepare(
+            `UPDATE deposits SET status = 'PENDING', reviewed_at = ? WHERE id = ? AND credited = 0`
+          ).bind(now, dep.id).run();
         }
-        return jsonRes({ ok: true, order_id: orderId, status: statusVal || "RECEIVED" });
+        return jsonRes({ ok: true, order_id: orderId, status: statusVal });
       }
 
       const user = await getAuthUser(request, env);
@@ -1036,11 +1066,17 @@ export default {
             order_id: orderId,
             redirect_url: redirectUrl,
             customer_mobile: user.phone,
-            remark: `FieWin deposit ${user.phone}`,
+            remark1: `FieWin deposit ${user.phone}`,
           },
         });
 
-        const payUrl = apiRes?.payment_url || apiRes?.url || apiRes?.data?.payment_url || apiRes?.data?.url || "";
+        if (apiRes?.status !== true) {
+          throw new Error(apiRes?.message || "RuPayX did not confirm payment-order creation");
+        }
+        const payUrl = apiRes?.payment_url || apiRes?.url || apiRes?.data?.payment_url || apiRes?.data?.url || apiRes?.data?.pay_url || apiRes?.pay_url || "";
+        if (!payUrl || !/^https:\/\//i.test(String(payUrl))) {
+          throw new Error("RuPayX order created but a valid payment URL was not returned. Contact support with the order reference before retrying.");
+        }
         const now = Date.now();
 
         await env.DB.prepare(
@@ -1069,13 +1105,9 @@ export default {
         ).bind(orderId, user.id).first();
         if (!dep) return jsonRes({ error: "Deposit order nahi mila" }, 404);
 
-        const stRes = await callRupayex(env, "/order-status", {
-          method: "GET",
-          params: { user_token: getRupayexToken(env), order_id: orderId },
-        });
-
-        const payStatus = String(stRes?.payment_status || stRes?.status || "PENDING").toUpperCase();
-        const utrVal = String(stRes?.utr || "").trim();
+        const verified = await getVerifiedRupayexOrder(env, dep);
+        const payStatus = verified.payment_status;
+        const utrVal = verified.utr;
         const now = Date.now();
 
         if (payStatus === "SUCCESS" || payStatus === "PAID") {
@@ -1656,19 +1688,18 @@ export default {
           const dep = await env.DB.prepare(`SELECT * FROM deposits WHERE gateway_order_id = ?`).bind(orderId).first();
           if (!dep) return jsonRes({ error: "Order not found" }, 404);
 
-          const stRes = await callRupayex(env, "/order-status", {
-            method: "GET",
-            params: { user_token: getRupayexToken(env), order_id: orderId },
-          });
-          const st = String(stRes?.payment_status || stRes?.status || "PENDING").toUpperCase();
-          const utrVal = String(stRes?.utr || "").trim();
+          const verified = await getVerifiedRupayexOrder(env, dep);
+          const st = verified.payment_status;
+          const utrVal = verified.utr;
           const now = Date.now();
           if (st === "SUCCESS" || st === "PAID") {
             await finalizeDepositSuccess(env, dep, utrVal, now);
-          } else if (st === "FAILED" || st === "REJECTED") {
+          } else if (st === "FAILED" || st === "REJECTED" || st === "CANCELLED" || st === "EXPIRED") {
             await env.DB.prepare(`UPDATE deposits SET status = ?, reviewed_at = ? WHERE id = ? AND credited = 0`).bind(st, now, dep.id).run();
+          } else {
+            await env.DB.prepare(`UPDATE deposits SET status = 'PENDING', reviewed_at = ? WHERE id = ? AND credited = 0`).bind(now, dep.id).run();
           }
-          return jsonRes({ ok: true, status: st, utr: utrVal });
+          return jsonRes({ ok: true, status: st, utr: utrVal, amount: verified.amount });
         }
 
         if (path === "/api/admin/withdraw/sync" && request.method === "POST") {
