@@ -1061,8 +1061,20 @@ export default {
         const amount = roundMoney(body.amount || 0);
         const choice = String(body.choice || "").toUpperCase();
 
-        if (!Number.isFinite(amount) || amount < 10) {
-          return jsonRes({ error: "Minimum stake ₹10 hai" }, 400);
+        if (!Number.isFinite(amount) || amount < 10 || amount > 100000) {
+          return jsonRes({ error: "Stake ₹10 se ₹100000 ke beech hona chahiye" }, 400);
+        }
+
+        // Validate the complete game request BEFORE touching the wallet.
+        const supportedGames = ["SLOTS", "DRAGON_TIGER", "ANDAR_BAHAR", "TEEN_PATTI", "RUMMY"];
+        if (!supportedGames.includes(game)) {
+          return jsonRes({ error: "Unsupported game" }, 400);
+        }
+        if (game === "DRAGON_TIGER" && !["DRAGON", "TIGER", "TIE"].includes(choice)) {
+          return jsonRes({ error: "Choose DRAGON, TIGER, or TIE" }, 400);
+        }
+        if (game === "ANDAR_BAHAR" && !["ANDAR", "BAHAR"].includes(choice)) {
+          return jsonRes({ error: "Choose ANDAR or BAHAR" }, 400);
         }
 
         const debited = await debitWalletAtomic(env, user.id, amount);
