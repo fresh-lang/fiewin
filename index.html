@@ -625,7 +625,7 @@
       const walletPageBalance = document.getElementById("walletPageBalance");
       if (walletPageBalance) walletPageBalance.textContent = "₹" + balance;
       const profileUid = document.getElementById("profileUid");
-      if (profileUid) profileUid.textContent = loggedIn ? (user.uid || user.id || user.user_id || user.invite_code || "—") : "—";
+      if (profileUid) profileUid.textContent = loggedIn ? (user.uid || user.id || user.user_id || "—") : "—";
     }
     async function api(path, opts = {}) {
       const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
