@@ -837,7 +837,8 @@
     }
     async function openVip(){
       if(!(token&&user)){openAuthModal("login");return;}
-      let exp=0;\n      try { const summary=await api("/api/vip/summary"); exp=Math.max(0,Number(summary.exp||0)); document.getElementById("vipHistorySection").innerHTML=summary.history?.length?summary.history.map(x=>`<div style="padding:8px 0;border-bottom:1px solid #333"><strong>₹${Number(x.amount).toLocaleString("en-IN")}</strong> · ${x.game||"Game"}<br><small>${new Date(Number(x.created_at)).toLocaleString()}</small></div>`).join(""):"No eligible settled bets yet."; } catch(e) { toast(e.message||"VIP EXP load failed"); }
+      let exp=0;
+      try { const summary=await api("/api/vip/summary"); exp=Math.max(0,Number(summary.exp||0)); document.getElementById("vipHistorySection").innerHTML=summary.history?.length?summary.history.map(x=>`<div style="padding:8px 0;border-bottom:1px solid #333"><strong>₹${Number(x.amount).toLocaleString("en-IN")}</strong> · ${x.game||"Game"}<br><small>${new Date(Number(x.created_at)).toLocaleString()}</small></div>`).join(""):"No eligible settled bets yet."; } catch(e) { toast(e.message||"VIP EXP load failed"); }
       let level=0; for(let i=0;i<VIP_THRESHOLDS.length;i++){if(exp>=VIP_THRESHOLDS[i])level=i+1;else break;}
       const next=VIP_THRESHOLDS[level]||null, previous=level?VIP_THRESHOLDS[level-1]:0;
       document.getElementById("vipCurrent").textContent="VIP "+level;
