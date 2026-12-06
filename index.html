@@ -393,30 +393,66 @@
       <div id="walletGuestGate" class="home-hero" style="display:none;">
         <div class="home-kicker">FIEWIN WALLET</div>
         <div class="home-title" style="font-size:22px;">Login to view your wallet</div>
-        <div class="muted">Sign in to see your real balance, deposit orders, withdrawals and transaction ledger.</div>
+        <div class="muted">Sign in to see your balance and use wallet services.</div>
         <div class="row mt-3"><button class="btn btn-gold" onclick="openAuthModal('login')">Login</button><button class="btn btn-ghost" onclick="openAuthModal('register')">Create Account</button></div>
       </div>
-      <div id="walletMemberContent">
-        <div class="muted" style="margin-bottom:8px;">Turnover Remaining for Withdraw: <strong id="wagerLeft" style="color:#fde047;">₹0.00</strong></div>
-        <div class="section-title"><span>Rupayex Deposit Orders</span></div>
-        <div id="depositList"><div class="muted">Loading deposits…</div></div>
-        <div class="section-title mt-3"><span>Rupayex Payouts</span></div>
-        <div id="withdrawList"><div class="muted">Loading withdrawals…</div></div>
-        <div class="section-title mt-3"><span>Ledger</span></div>
-        <div id="txList"><div class="muted">Loading transactions…</div></div>
+      <div id="walletMemberContent" style="display:none;">
+        <div class="section-title"><span>My Wallet</span><span class="game-badge">FIEWIN</span></div>
+        <div class="card" style="background:var(--card-2);text-align:center;padding:22px;">
+          <div class="muted">Total Balance</div>
+          <div id="walletPageBalance" style="font-size:30px;font-weight:950;color:#facc15;margin:8px 0;">₹0.00</div>
+          <div class="row mt-3"><button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button></div>
+        </div>
+        <div class="muted mt-3">Transaction history is available in Account.</div>
       </div>
     </div>
     <div id="tab-profile" class="card" style="display:none;">
-      <div class="section-title"><span>My Profile</span><span class="game-badge">FIEWIN ACCOUNT</span></div>
-      <div class="profile-head"><div class="profile-avatar" id="profileAvatar">G</div><div><div class="profile-name" id="profileName">Guest User</div><div class="muted" id="profilePhone">Not logged in</div></div></div>
-      <div class="home-grid mt-3"><div class="stat-box"><div class="muted">Wallet Balance</div><div class="profile-stat" id="profileBalance">₹0.00</div></div><div class="stat-box"><div class="muted">Invite Code</div><div class="profile-stat" id="profileInvite">--</div></div></div>
-      <div class="card mt-3" style="background:var(--card-2);"><div class="section-title"><span>Account Details</span></div>
-        <div class="list-item"><span class="muted">Full Name</span><strong id="profileFullName">—</strong></div><div class="list-item"><span class="muted">Mobile Number</span><strong id="profileMobile">—</strong></div><div class="list-item"><span class="muted">Team Members</span><strong id="profileTeam">0</strong></div><div class="list-item"><span class="muted">Commission Balance</span><strong id="profileCommission">₹0.00</strong></div>
+      <div class="section-title"><span>My Account</span><span class="game-badge">PROFILE</span></div>
+      <div class="card" style="background:linear-gradient(135deg,#32120d,#171717);border:1px solid #70411b;">
+        <div class="profile-head">
+          <div class="profile-avatar" id="profileAvatar">G</div>
+          <div style="min-width:0;flex:1;">
+            <div class="profile-name" id="profileName">Guest</div>
+            <div class="muted" id="profilePhone">Login to view member details</div>
+            <div class="muted" style="font-size:11px;margin-top:5px;">VIP 0 · UID: <span id="profileUid">—</span></div>
+          </div>
+        </div>
+        <div class="row mt-3" style="justify-content:space-between;align-items:center;">
+          <div><div class="muted">Wallet</div><div class="profile-stat" id="profileBalance">₹0.00</div></div>
+          <button class="btn btn-gold" onclick="switchTab('wallet')">Enter Wallet</button>
+        </div>
+        <div class="row mt-3"><button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button><button class="btn btn-ghost" onclick="toast('VIP benefits coming soon')">VIP</button></div>
       </div>
-      <div class="row mt-3"><button class="btn btn-gold" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button><button class="btn btn-ghost" onclick="switchTab('promo')">Invite Friends</button></div>
-      <button class="btn btn-red mt-3" id="profileLoginBtn" style="width:100%;" onclick="openAuthModal('login')">Login / Join</button><button class="btn btn-ghost mt-3" id="logoutBtn" style="width:100%;display:none;" onclick="logoutUser()">Log Out</button>
-    </div>
-
+      <div class="section-title mt-3"><span>History</span></div>
+      <div class="home-grid">
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="showProfileHistory('game')"><strong>🎮 Game History</strong><div class="muted">My game history</div></button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="showProfileHistory('transaction')"><strong>💳 Transaction</strong><div class="muted">My transaction history</div></button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="showProfileHistory('deposit')"><strong>⬇️ Deposit</strong><div class="muted">My deposit history</div></button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="showProfileHistory('withdraw')"><strong>⬆️ Withdraw</strong><div class="muted">My withdraw history</div></button>
+      </div>
+      <div id="profileHistoryPanel" class="card mt-3" style="display:none;background:var(--card-2);">
+        <div class="row" style="justify-content:space-between;align-items:center;"><strong id="profileHistoryTitle">History</strong><button class="btn btn-ghost" style="padding:4px 10px;" onclick="document.getElementById('profileHistoryPanel').style.display='none'">Close</button></div>
+        <div id="profileGameHistory" style="display:none;" class="muted mt-2">Game history will appear here when game-history records are available.</div>
+        <div id="profileTransactionHistory" style="display:none;" class="mt-2"><div id="txList"><div class="muted">Loading transactions…</div></div></div>
+        <div id="profileDepositHistory" style="display:none;" class="mt-2"><div id="depositList"><div class="muted">Loading deposits…</div></div></div>
+        <div id="profileWithdrawHistory" style="display:none;" class="mt-2"><div id="withdrawList"><div class="muted">Loading withdrawals…</div></div></div>
+      </div>
+      <div class="section-title mt-3"><span>Services</span></div>
+      <div class="home-grid">
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Notifications coming soon')">🔔 Notification</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Gifts coming soon')">🎁 Gifts</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Top-up coupons coming soon')">🎟️ My Top-Up Coupons</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Game statistics coming soon')">📊 Game statistics</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Language settings coming soon')">🌐 Language (English)</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Settings coming soon')">⚙️ Settings</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Feedback coming soon')">💬 Feedback</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Announcements coming soon')">📢 Announcement</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Customer service coming soon')">🎧 Customer Service</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('Beginner guide coming soon')">📘 Beginner's Guide</button>
+        <button class="card" style="text-align:left;background:var(--card-2);" onclick="toast('About FieWin')">ℹ️ About us</button>
+      </div>
+      <button class="btn btn-red mt-3" id="profileLoginBtn" style="width:100%;" onclick="openAuthModal('login')">Login / Join</button>
+      <button class="btn btn-ghost mt-3" id="logoutBtn" style="width:100%;display:none;" onclick="logoutUser()">Log Out</button>
     </div>
   </div>
 
@@ -586,6 +622,10 @@
       document.getElementById("profileLoginBtn").style.display = loggedIn ? "none" : "block";
       document.getElementById("logoutBtn").style.display = loggedIn ? "block" : "none";
       if (loggedIn) document.getElementById("walletBal").textContent = "₹" + balance;
+      const walletPageBalance = document.getElementById("walletPageBalance");
+      if (walletPageBalance) walletPageBalance.textContent = "₹" + balance;
+      const profileUid = document.getElementById("profileUid");
+      if (profileUid) profileUid.textContent = loggedIn ? (user.uid || user.id || user.user_id || user.invite_code || "—") : "—";
     }
     async function api(path, opts = {}) {
       const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
@@ -688,6 +728,16 @@
       } catch (e) {
         document.getElementById("profileInvite").textContent = user.invite_code || "--";
       }
+    }
+    function showProfileHistory(type) {
+      const panel = document.getElementById("profileHistoryPanel");
+      const ids = {game:"profileGameHistory",transaction:"profileTransactionHistory",deposit:"profileDepositHistory",withdraw:"profileWithdrawHistory"};
+      const titles = {game:"Game History",transaction:"My Transactions",deposit:"My Deposits",withdraw:"My Withdrawals"};
+      Object.values(ids).forEach(id => document.getElementById(id).style.display = "none");
+      document.getElementById(ids[type]).style.display = "block";
+      document.getElementById("profileHistoryTitle").textContent = titles[type] || "History";
+      panel.style.display = "block";
+      if (type !== "game") loadWallet();
     }
     function logoutUser() {
       if (!confirm("Log out from FieWin?")) return;
