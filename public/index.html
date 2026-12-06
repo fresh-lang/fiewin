@@ -100,7 +100,35 @@
     .wingo-locked{opacity:.48;filter:grayscale(.45);pointer-events:none}
     .wingo-lock-note{display:none;margin-top:9px;text-align:center;font-size:11px;font-weight:800;color:#ffb6c0;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.22);border-radius:9px;padding:8px}
     .wingo-lock-note.show{display:block}
-    #resultHistory{min-height:36px;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+    /* Game Record: single source of truth */
+    .record-columns{display:grid;grid-template-columns:minmax(0,1.5fr) 48px 58px minmax(0,1fr);gap:5px;padding:9px 4px;background:rgba(255,255,255,.07);border-radius:9px;text-align:center;font-size:11px;font-weight:900;color:#dbeafe}
+    .record-columns span:first-child{text-align:left}
+    #resultHistory.record-grid{display:flex;flex-direction:column;gap:0;max-height:240px;min-height:36px;overflow-y:auto;overflow-x:hidden;width:100%;padding-bottom:3px}
+    #resultHistory.record-grid .result-feed-row{display:grid;grid-template-columns:minmax(0,1.5fr) 48px 58px minmax(0,1fr);gap:5px;min-height:40px;align-items:center;width:100%;box-sizing:border-box}
+    #resultHistory.record-grid .record-cell{min-width:0;min-height:36px;display:flex;align-items:center;justify-content:center;padding:5px 2px;box-sizing:border-box;border-bottom:1px solid rgba(255,255,255,.08);font-size:10px;font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    #resultHistory.record-grid .period-cell{justify-content:flex-start;text-align:left;color:#a8b7d2;font-size:9px;font-variant-numeric:tabular-nums}
+    #resultHistory.record-grid .result-number{width:26px;height:26px}
+    #resultHistory.record-grid .result-size{font-size:10px;font-weight:900}
+    #resultHistory.record-grid .result-colour{font-size:9px;font-weight:900;overflow-wrap:anywhere;white-space:normal}
+    #resultHistory.record-grid .result-size.big{color:#ffbf69}
+    #resultHistory.record-grid .result-size.small{color:#81d9ff}
+    #resultHistory.record-grid .result-colour.green{color:#42d69b}
+    #resultHistory.record-grid .result-colour.red{color:#ff6c79}
+    #resultHistory.record-grid .result-colour.violet{color:#c39bff}
+    #resultHistory.record-grid .record-empty{padding:12px}
+    .stake-input-wrap{flex:1 1 100%;min-height:54px;margin-top:5px;padding:0 14px;border-radius:15px}
+    #stakeInput{font-size:21px!important;min-height:48px}
+    .my-bet-history{margin-top:16px;padding:13px;border:1px solid rgba(66,217,255,.22);border-radius:15px;background:linear-gradient(145deg,rgba(19,39,70,.78),rgba(10,18,36,.92))}
+    #myWingoBets{max-height:230px;overflow-y:auto}
+    #myWingoBets .list-item{padding:11px 2px;font-size:11px}
+    .round-alert{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;display:none;align-items:center;justify-content:center;padding:0;background:transparent;backdrop-filter:none;pointer-events:none;width:min(280px,86vw)}
+    .round-alert.show{display:flex;animation:alertFade .18s ease-out}
+    .round-alert-card{width:100%;padding:19px 18px;text-align:center;border-radius:20px;background:linear-gradient(145deg,#102b50,#171b3c 68%,#30234a);border:1px solid rgba(255,209,102,.72);box-shadow:0 12px 42px #000b,0 0 24px rgba(255,209,102,.22)}
+    .round-alert-kicker{font-size:10px;font-weight:950;letter-spacing:2px;color:#ffd166}
+    .round-alert-title{margin-top:9px;font-weight:800;color:#e6efff}
+    .round-alert-count{font-size:76px;line-height:1.2;font-weight:1000;color:#ffe18a;text-shadow:0 0 25px rgba(255,209,102,.4);font-variant-numeric:tabular-nums}
+    .round-alert-note{font-size:11px;color:#a8b7d2}
+    @keyframes alertFade{from{opacity:0}to{opacity:1}}
     #myWingoBets .list-item{padding:11px 2px;font-size:11px}
     @media(max-width:360px){.mode-pill{font-size:10px;padding:8px 4px}.countdown{font-size:26px}#periodId{max-width:175px;font-size:11px!important}.num-grid{gap:6px}}
 
@@ -358,7 +386,11 @@
         </div>
         <div class="wingo-lock-note" id="wingoLockNote">🔒 Betting is closed for this round. Please wait for the next round.</div>
       </div>
-      <div class="mt-3"><div class="section-title"><span>Game Record</span><small class="muted">Number · Size · Colour</small></div><div class="row" id="resultHistory"></div></div>
+      <div class="result-feed-card mt-3">
+        <div class="section-title"><span>Game Record</span><small class="muted">Latest result updates</small></div>
+        <div class="record-columns"><span>Period</span><span>Number</span><span>Size</span><span>Colour</span></div>
+        <div id="resultHistory" class="result-feed"><div class="muted">Loading results…</div></div>
+      </div>
       <div class="mt-3"><div class="section-title"><span>My Orders</span><small class="muted">Your recent bets</small></div><div id="myWingoBets"><div class="muted">No bets yet</div></div></div>
     </div>
 
@@ -1044,14 +1076,39 @@
         document.getElementById("periodId").textContent = r.period_id;
         roundEndTime = Number(r.end_time);
         clockOffset = Number(r.server_now) - Date.now();
-        const historyHtml = (data.history || []).map(h => {
-          const col = String(h.winning_colour || "");
-          const cls = col.includes("GREEN") ? "dot-green" : col.includes("RED") ? "dot-red" : "dot-violet";
-          const sz = h.winning_size === "BIG" ? "B" : "S";
-          return `<span class="history-dot ${cls}" title="Period #${h.period_id} · ${h.winning_size}">${h.winning_number}${sz}</span>`;
+        const rows = Array.isArray(data.history) ? data.history : [];
+        const recordNumber = h => h.winning_number !== null && h.winning_number !== undefined && String(h.winning_number).trim() !== "" && Number.isFinite(Number(h.winning_number)) ? Number(h.winning_number) : null;
+        const recordColour = h => {
+          const raw = String(h.winning_colour || "").toUpperCase();
+          if (raw.includes("GREEN")) return "GREEN";
+          if (raw.includes("RED")) return "RED";
+          if (raw.includes("VIOLET")) return "VIOLET";
+          const n = recordNumber(h);
+          if (n === 0 || n === 5) return "VIOLET";
+          if (n !== null) return n % 2 === 0 ? "RED" : "GREEN";
+          return "—";
+        };
+        const recordSize = h => {
+          const raw = String(h.winning_size || "").toUpperCase();
+          if (raw === "BIG" || raw === "SMALL") return raw;
+          const n = recordNumber(h);
+          return n === null ? "—" : (n >= 5 ? "BIG" : "SMALL");
+        };
+        const recordNode = document.getElementById("resultHistory");
+        recordNode.className = "result-feed record-grid";
+        recordNode.innerHTML = rows.length
+          ? rows.map(h => {
+              const n = recordNumber(h), colour = recordColour(h), size = recordSize(h);
+              const cls = colour === "GREEN" ? "dot-green" : colour === "RED" ? "dot-red" : "dot-violet";
+              return `<div class="result-feed-row"><div class="record-cell period-cell">${h.period_id ?? "—"}</div><div class="record-cell"><span class="result-number ${cls}">${n === null ? "—" : n}</span></div><div class="record-cell"><span class="result-size ${size.toLowerCase()}">${size}</span></div><div class="record-cell"><span class="result-colour ${colour.toLowerCase()}">${colour}</span></div></div>`;
+            }).join("")
+          : '<div class="muted record-empty">No settled results yet</div>';
+        const recentHtml = rows.map(h => {
+          const n = recordNumber(h), size = recordSize(h), colour = recordColour(h);
+          const cls = colour === "GREEN" ? "dot-green" : colour === "RED" ? "dot-red" : "dot-violet";
+          return `<span class="history-dot ${cls}" title="Period #${h.period_id} · ${size}">${n === null ? "—" : n}${size === "BIG" ? "B" : size === "SMALL" ? "S" : ""}</span>`;
         }).join("");
-        document.getElementById("resultHistory").innerHTML = historyHtml;
-        document.getElementById("recentWingoResults").innerHTML = historyHtml || '<span class="muted">No settled results yet</span>';
+        document.getElementById("recentWingoResults").innerHTML = recentHtml || '<span class="muted">No settled results yet</span>';
         if (token && Array.isArray(data.myBets)) {
           document.getElementById("myWingoBets").innerHTML = data.myBets.length
             ? data.myBets.slice(0, 8).map(b => `<div class="list-item"><span>#${b.period_id} • ${b.bet_value} (₹${b.amount})</span><strong>${b.status}${b.payout > 0 ? ` +₹${b.payout}` : ""}</strong></div>`).join("")
