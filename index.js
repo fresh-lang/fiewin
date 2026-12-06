@@ -53,20 +53,24 @@ async function pbkdf2PasswordHash(password, saltHex = randomHex(16), iterations 
 }
 async function verifyPassword(password, storedHash) {
   const stored = String(storedHash || "");
+  let iterations = 0, saltHex = "", expectedHex = "";
   if (stored.startsWith("pbkdf2$")) {
     const parts = stored.split("$");
     if (parts.length !== 4) return false;
-    const iterations = Number(parts[1]);
-    if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
-    const computed = await pbkdf2PasswordHash(password, parts[2], iterations);
-    const a = computed.split("$")[3], b = parts[3];
-    if (!/^[0-9a-f]{64}$/i.test(b)) return false;
-    let diff = 0;
-    for (let i = 0; i < 64; i++) diff |= a.charCodeAt(i) ^ b.toLowerCase().charCodeAt(i);
-    return diff === 0;
+    iterations = Number(parts[1]); saltHex = parts[2]; expectedHex = parts[3];
+  } else {
+    // Backward compatibility for PBKDF2 hashes created by the earlier delimiter-free format.
+    const legacyPbkdf2 = stored.match(/^pbkdf2(\d{6})([0-9a-f]{32})([0-9a-f]{64})$/i);
+    if (legacyPbkdf2) { iterations = Number(legacyPbkdf2[1]); saltHex = legacyPbkdf2[2]; expectedHex = legacyPbkdf2[3]; }
+    else return stored === await sha256(password);
   }
-  // Legacy SHA-256 accounts are accepted once, then upgraded to PBKDF2 at login.
-  return stored === await sha256(password);
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
+  if (!/^[0-9a-f]{32}$/i.test(saltHex) || !/^[0-9a-f]{64}$/i.test(expectedHex)) return false;
+  const computed = await pbkdf2PasswordHash(password, saltHex, iterations);
+  const actualHex = computed.split("$")[3];
+  let diff = 0;
+  for (let i = 0; i < 64; i++) diff |= actualHex.charCodeAt(i) ^ expectedHex.toLowerCase().charCodeAt(i);
+  return diff === 0;
 }
 
 function roundMoney(n) {
