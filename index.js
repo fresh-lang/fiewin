@@ -337,33 +337,50 @@ async function creditBetCommission(env, user, betAmount) {
 }
 
 async function finalizeDepositSuccess(env, dep, utrVal, now) {
-  const claim = await env.DB.prepare(
-    `UPDATE deposits
-     SET status = 'SUCCESS', utr = COALESCE(NULLIF(?, ''), utr), reviewed_at = ?
-     WHERE id = ? AND credited = 0`
-  ).bind(utrVal || "", now, dep.id).run();
-  if (!claim.meta || claim.meta.changes < 1) {
-    return;
-  }
-  await env.DB.prepare(`UPDATE deposits SET credited = 1 WHERE id = ?`).bind(dep.id).run();
-
   const amt = roundMoney(dep.amount);
   const wagerAdd = roundMoney(amt * Number(env.WAGER_MULTIPLIER || 1));
-  await env.DB.prepare(
-    `UPDATE users SET wager_required = ROUND(wager_required + ?, 2) WHERE id = ?`
-  ).bind(wagerAdd, dep.user_id).run();
+  const u = await env.DB.prepare(`SELECT id, referred_by FROM users WHERE id = ?`).bind(dep.user_id).first();
+  if (!u) throw new Error("Deposit user record missing");
 
-  await creditWallet(env, dep.user_id, amt, "DEPOSIT", "WALLET", `Rupayex Order ${dep.gateway_order_id || dep.id}`, now);
+  const statements = [
+    env.DB.prepare(
+      `UPDATE deposits
+       SET status = 'SUCCESS', utr = COALESCE(NULLIF(?, ''), utr), reviewed_at = ?, credited = 1
+       WHERE id = ? AND credited = 0`
+    ).bind(utrVal || "", now, dep.id),
+    env.DB.prepare(
+      `UPDATE users
+       SET wallet_balance = ROUND(wallet_balance + ?, 2),
+           wager_required = ROUND(wager_required + ?, 2)
+       WHERE id = ? AND changes() = 1`
+    ).bind(amt, wagerAdd, dep.user_id),
+    env.DB.prepare(
+      `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
+       SELECT ?, id, 'DEPOSIT', 'WALLET', ?, wallet_balance, ?, ?
+       FROM users WHERE id = ? AND changes() = 1`
+    ).bind(uid("tx"), amt, `Rupayex Order ${dep.gateway_order_id || dep.id}`, now, dep.user_id)
+  ];
 
-  const u = await env.DB.prepare(`SELECT referred_by FROM users WHERE id = ?`).bind(dep.user_id).first();
   const bonusPct = Number(env.REFERRAL_DEPOSIT_BONUS_PCT || 5);
-  if (u?.referred_by && bonusPct > 0) {
-    const refBonus = roundMoney((amt * bonusPct) / 100);
-    if (refBonus > 0) {
-      await env.DB.prepare(
-        `UPDATE users SET commission_balance = ROUND(commission_balance + ?, 2) WHERE id = ?`
-      ).bind(refBonus, u.referred_by).run();
-    }
+  const refBonus = roundMoney((amt * bonusPct) / 100);
+  if (u.referred_by && refBonus > 0) {
+    statements.push(
+      env.DB.prepare(
+        `UPDATE users SET commission_balance = ROUND(commission_balance + ?, 2)
+         WHERE id = ? AND changes() = 1`
+      ).bind(refBonus, u.referred_by)
+    );
+  }
+
+  // D1 batch is transactional: deposit claim, wallet credit, ledger entry and referral
+  // credit either commit together or roll back together. The credited=0 claim is idempotent.
+  const results = await env.DB.batch(statements);
+  if (!results?.[0]?.meta || results[0].meta.changes < 1) return;
+  if (!results?.[1]?.meta || results[1].meta.changes !== 1) {
+    throw new Error("Deposit wallet credit did not complete");
+  }
+  if (!results?.[2]?.meta || results[2].meta.changes !== 1) {
+    throw new Error("Deposit ledger entry did not complete");
   }
 }
 
