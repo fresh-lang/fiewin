@@ -620,6 +620,11 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
+    if (request.method === "GET" && path === "/api/app") {
+      return new Response(PLAYER_HTML, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Expires": "0", ...CORS_HEADERS },
+      });
+    }
     if (request.method === "GET" && (path === "/" || path === "/index.html")) {
       return new Response(PLAYER_HTML, {
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", ...CORS_HEADERS },
