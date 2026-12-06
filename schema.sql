@@ -121,3 +121,36 @@ CREATE INDEX IF NOT EXISTS idx_wingo_bets_round_status ON wingo_bets(round_id, s
 CREATE INDEX IF NOT EXISTS idx_wingo_bets_user_created ON wingo_bets(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_game_rounds_user_created ON game_rounds(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_users_referred_by ON users(referred_by);
+
+
+-- VIP progression and reward claim ledger
+CREATE TABLE IF NOT EXISTS vip_state (
+  user_id TEXT PRIMARY KEY,
+  current_level INTEGER NOT NULL DEFAULT 0,
+  level_since INTEGER NOT NULL,
+  maintenance_start_exp REAL NOT NULL DEFAULT 0,
+  exp_deduction REAL NOT NULL DEFAULT 0,
+  last_upgrade_day TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS vip_reward_claims (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  reward_type TEXT NOT NULL,
+  period_key TEXT NOT NULL,
+  vip_level INTEGER NOT NULL,
+  full_amount REAL NOT NULL,
+  paid_amount REAL NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE(user_id,reward_type,period_key,vip_level)
+);
+CREATE TABLE IF NOT EXISTS vip_monthly_claims (
+  user_id TEXT NOT NULL,
+  claim_month TEXT NOT NULL,
+  highest_level INTEGER NOT NULL DEFAULT 0,
+  highest_amount REAL NOT NULL DEFAULT 0,
+  previous_amount REAL NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id,claim_month)
+);
+CREATE INDEX IF NOT EXISTS idx_vip_reward_user ON vip_reward_claims(user_id,created_at);
