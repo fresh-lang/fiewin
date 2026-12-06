@@ -741,7 +741,7 @@ export default {
           targetId = target.id;
         }
         await env.DB.prepare("INSERT INTO support_messages (id,user_id,uid_text,phone,sender,message,created_at) VALUES (?,?,?,?,?,?,?)").bind(uid("msg"), targetId, targetId, phone, "USER", message, Date.now()).run();
-        return jsonRes({ ok: true });
+        return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json", "Set-Cookie": "fiewin_admin_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0", ...CORS_HEADERS } });
       }
 
       // Rupayex Callback / Webhook endpoint
@@ -1487,14 +1487,14 @@ export default {
         await env.DB.prepare("INSERT INTO admin_sessions (token, expires_at, created_at) VALUES (?, ?, ?)").bind(token, expiresAt, now).run();
         const saved = await env.DB.prepare("SELECT token FROM admin_sessions WHERE token = ? AND expires_at > ?").bind(token, now).first();
         if (!saved || saved.token !== token) return jsonRes({ error: "Admin session could not be saved. Please retry." }, 500);
-        return jsonRes({ ok: true, token, expires_at: expiresAt, session_saved: true });
+        return new Response(JSON.stringify({ ok: true, token, expires_at: expiresAt, session_saved: true }), { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": `fiewin_admin_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000`, ...CORS_HEADERS } });
       }
 
       // All remaining admin endpoints require a server-side expiring session.
       if (path.startsWith("/api/admin/")) {
         const authHeader = request.headers.get("Authorization") || "";
         const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-        const sessionToken = request.headers.get("X-Admin-Session") || bearerToken;
+        const cookieToken = (request.headers.get("Cookie") || "").split(";").map(part => part.trim()).find(part => part.startsWith("fiewin_admin_session="))?.slice("fiewin_admin_session=".length) || "";\n        const sessionToken = request.headers.get("X-Admin-Session") || bearerToken || cookieToken;
         if (!sessionToken || sessionToken.length !== 64) return jsonRes({ error: "Admin session header missing or invalid. Please unlock again." }, 401);
         const adminSession = await env.DB.prepare("SELECT token FROM admin_sessions WHERE token = ? AND expires_at > ?").bind(sessionToken, Date.now()).first();
         if (!adminSession) return jsonRes({ error: "Admin session not found in database or expired. Please unlock again." }, 401);
