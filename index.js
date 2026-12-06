@@ -403,47 +403,60 @@ async function ensureAndSettleWingo(env, mode = "1M") {
   const currentEndTime = currentBucket + roundMs;
 
   const expired = await env.DB.prepare(
-    `SELECT * FROM wingo_rounds WHERE mode = ? AND status = 'BETTING' AND end_time <= ?`
+    `SELECT * FROM wingo_rounds WHERE mode = ? AND status IN ('BETTING','SETTLING') AND end_time <= ?`
   ).bind(cleanMode, now).all();
 
   for (const r of (expired.results || [])) {
-    let winNum = r.manual_number !== null && r.manual_number !== undefined ? Number(r.manual_number) : null;
-    if (winNum === null) {
-      winNum = secureRandomInt(10);
+    let winNum;
+    if (r.status === "SETTLING") {
+      // Resume an interrupted settlement using the result already stored on the round.
+      winNum = Number(r.winning_number);
+    } else {
+      winNum = r.manual_number !== null && r.manual_number !== undefined ? Number(r.manual_number) : secureRandomInt(10);
+      const winCol = getColourForNumber(winNum);
+      const winSize = getSizeForNumber(winNum);
+      const roundClaim = await env.DB.prepare(
+        `UPDATE wingo_rounds SET status = 'SETTLING', winning_number = ?, winning_colour = ?, winning_size = ? WHERE id = ? AND status = 'BETTING'`
+      ).bind(winNum, winCol, winSize, r.id).run();
+      if (!roundClaim.meta || roundClaim.meta.changes !== 1) continue;
     }
 
     const winCol = getColourForNumber(winNum);
     const winSize = getSizeForNumber(winNum);
-    // Claim this round exactly once; concurrent state/bet requests cannot settle or pay it twice.
-    const roundClaim = await env.DB.prepare(
-      `UPDATE wingo_rounds SET status = 'SETTLED', winning_number = ?, winning_colour = ?, winning_size = ? WHERE id = ? AND status = 'BETTING'`
-    ).bind(winNum, winCol, winSize, r.id).run();
-    if (!roundClaim.meta || roundClaim.meta.changes !== 1) continue;
-
     const pendingBetsRes = await env.DB.prepare(
       `SELECT * FROM wingo_bets WHERE round_id = ? AND status = 'PENDING'`
     ).bind(r.id).all();
 
     for (const bet of (pendingBetsRes.results || [])) {
-      const payout = calculateWingoPayout(bet.bet_type, bet.bet_value, Number(bet.amount), winNum, winCol, winSize);
+      const payout = roundMoney(calculateWingoPayout(bet.bet_type, bet.bet_value, Number(bet.amount), winNum, winCol, winSize));
       const status = payout > 0 ? "WON" : "LOST";
-      const betClaim = await env.DB.prepare(
-        `UPDATE wingo_bets SET payout = ?, status = ? WHERE id = ? AND status = 'PENDING'`
-      ).bind(payout, status, bet.id).run();
-      if (!betClaim.meta || betClaim.meta.changes !== 1) continue;
-
-      if (payout > 0) {
-        await creditWallet(
-          env,
-          bet.user_id,
-          payout,
-          "WIN",
-          `WINGO_${cleanMode}`,
-          `${cleanMode} #${r.period_id} (${bet.bet_value} -> ${winNum}/${winSize})`,
-          now
-        );
+      const statements = [
+        env.DB.prepare(
+          `UPDATE wingo_bets SET payout = ?, status = ? WHERE id = ? AND status = 'PENDING'`
+        ).bind(payout, status, bet.id),
+        env.DB.prepare(
+          `UPDATE users SET wallet_balance = ROUND(wallet_balance + ?, 2)
+           WHERE id = ? AND ? > 0 AND changes() = 1`
+        ).bind(payout, bet.user_id, payout),
+        env.DB.prepare(
+          `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
+           SELECT ?, id, 'WIN', ?, ?, wallet_balance, ?, ?
+           FROM users WHERE id = ? AND changes() = 1`
+        ).bind(uid("tx"), `WINGO_${cleanMode}`, payout, `${cleanMode} #${r.period_id} (${bet.bet_value} -> ${winNum}/${winSize})`, now, bet.user_id)
+      ];
+      const results = await env.DB.batch(statements);
+      if (results?.[0]?.meta?.changes === 1 && payout > 0) {
+        if (results?.[1]?.meta?.changes !== 1 || results?.[2]?.meta?.changes !== 1) {
+          throw new Error("Wingo payout wallet/ledger transaction failed");
+        }
       }
     }
+
+    // Mark complete only after every pending bet has been handled. If execution stops
+    // earlier, the next state request resumes this SETTLING round without paying twice.
+    await env.DB.prepare(
+      `UPDATE wingo_rounds SET status = 'SETTLED' WHERE id = ? AND status = 'SETTLING'`
+    ).bind(r.id).run();
   }
 
   let active = await env.DB.prepare(`SELECT * FROM wingo_rounds WHERE id = ?`).bind(currentRoundId).first();
