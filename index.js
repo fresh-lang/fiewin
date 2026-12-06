@@ -1129,8 +1129,8 @@ export default {
           const batch = await env.DB.batch([
             env.DB.prepare(
               `UPDATE users SET wallet_balance = ROUND(wallet_balance + ?, 2)
-               WHERE id = ? AND wallet_balance + ? >= 0`
-            ).bind(delta, userId, delta),
+               WHERE id = ? AND wallet_balance + ? >= 0 AND ABS(wallet_balance - ?) < 0.001`
+            ).bind(delta, userId, delta, roundMoney(before.wallet_balance)),
             env.DB.prepare(
               `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
                SELECT ?, id, 'ADMIN_ADJUSTMENT', 'WALLET', ?, wallet_balance, ?, ?
