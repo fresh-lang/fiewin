@@ -191,6 +191,18 @@
       @keyframes fwGoldPulse{50%{opacity:.82;text-shadow:0 0 24px rgba(245,196,81,.65)}}
     }
 
+    .home-hero{padding:20px 17px;border-radius:17px;background:radial-gradient(circle at 90% 0%,rgba(245,196,81,.2),transparent 45%),linear-gradient(135deg,#382127,#17151b 70%);border:1px solid rgba(245,196,81,.25)}
+    .home-kicker{font-size:10px;letter-spacing:2px;font-weight:900;color:#f5c451}.home-title{font-size:27px;font-weight:950;letter-spacing:-.7px;margin:8px 0 5px;color:#fff5df}
+    .home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .home-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px;border-radius:15px;background:linear-gradient(145deg,#30242a,#1b191f);border:1px solid rgba(245,196,81,.2);color:var(--text);cursor:pointer;min-height:108px}
+    .home-tile span{font-size:23px}.home-tile strong{font-size:13px}.home-tile small{font-size:11px;color:var(--muted)}
+    .home-wallet,.home-account{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--card-2)}
+    .home-balance{font-size:23px;font-weight:950;color:#ffe18a;margin-top:3px}
+    .profile-head{display:flex;align-items:center;gap:13px;padding:15px;border-radius:15px;background:linear-gradient(135deg,#382a25,#1d1920);border:1px solid rgba(245,196,81,.2)}
+    .profile-avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffe18a,#b87922);color:#211708;font-size:24px;font-weight:950}
+    .profile-name{font-size:18px;font-weight:900}.profile-stat{font-size:17px;font-weight:900;color:#ffe18a;margin-top:5px}
+    .bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.nav-btn{font-size:10px;white-space:nowrap}
+    @media(max-width:370px){.nav-btn{font-size:9px}.nav-btn span{font-size:17px}.home-wallet{align-items:flex-start;flex-direction:column}}
   </style>
 </head>
 <body>
@@ -209,6 +221,19 @@
         <button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button>
         <button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button>
       </div>
+    </div>
+
+    <div id="tab-home" class="card">
+      <div class="home-hero"><div class="home-kicker">WELCOME TO FIEWIN</div><div class="home-title">Play. Enjoy. Win.</div><div class="muted">Your games and account, all in one place.</div><div class="row mt-3"><button class="btn btn-gold" onclick="switchTab('wingo')">Play Parity</button><button class="btn btn-ghost" onclick="switchTab('wallet')">My Wallet</button></div></div>
+      <div class="section-title mt-3"><span>Quick Access</span><span class="muted">Choose a section</span></div>
+      <div class="home-grid">
+        <button class="home-tile" onclick="switchTab('wingo')"><span>🎯</span><strong>Fast Parity</strong><small>1 &amp; 3 minute rounds</small></button>
+        <button class="home-tile" onclick="switchTab('casino')"><span>🎰</span><strong>Casino</strong><small>Slots and tables</small></button>
+        <button class="home-tile" onclick="switchTab('cards')"><span>🃏</span><strong>Card Games</strong><small>Teen Patti and Rummy</small></button>
+        <button class="home-tile" onclick="switchTab('promo')"><span>🎁</span><strong>Invite &amp; Rewards</strong><small>Referral and daily check-in</small></button>
+      </div>
+      <div class="home-wallet mt-3"><div><div class="muted">WALLET BALANCE</div><div class="home-balance" id="homeBalance">₹0.00</div></div><div class="row"><button class="btn btn-green" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button></div></div>
+      <div class="home-account mt-3"><div><div class="muted">YOUR ACCOUNT</div><strong id="homeUserName">Guest</strong><div class="muted" id="homeUserPhone">Login to see your account details</div></div><button class="btn btn-ghost" onclick="switchTab('profile')">View Profile</button></div>
     </div>
 
     <div id="tab-wingo" class="card">
@@ -372,15 +397,27 @@
       <div id="withdrawList"><div class="muted">Login to view withdrawals</div></div>
       <div class="section-title mt-3"><span>Ledger</span></div>
       <div id="txList"><div class="muted">Login to view transactions</div></div>
+    <div id="tab-profile" class="card" style="display:none;">
+      <div class="section-title"><span>My Profile</span><span class="game-badge">FIEWIN ACCOUNT</span></div>
+      <div class="profile-head"><div class="profile-avatar" id="profileAvatar">G</div><div><div class="profile-name" id="profileName">Guest User</div><div class="muted" id="profilePhone">Not logged in</div></div></div>
+      <div class="home-grid mt-3"><div class="stat-box"><div class="muted">Wallet Balance</div><div class="profile-stat" id="profileBalance">₹0.00</div></div><div class="stat-box"><div class="muted">Invite Code</div><div class="profile-stat" id="profileInvite">--</div></div></div>
+      <div class="card mt-3" style="background:var(--card-2);"><div class="section-title"><span>Account Details</span></div>
+        <div class="list-item"><span class="muted">Full Name</span><strong id="profileFullName">—</strong></div><div class="list-item"><span class="muted">Mobile Number</span><strong id="profileMobile">—</strong></div><div class="list-item"><span class="muted">Team Members</span><strong id="profileTeam">0</strong></div><div class="list-item"><span class="muted">Commission Balance</span><strong id="profileCommission">₹0.00</strong></div>
+      </div>
+      <div class="row mt-3"><button class="btn btn-gold" onclick="openModal('depositModal')">Deposit</button><button class="btn btn-ghost" onclick="openModal('withdrawModal')">Withdraw</button><button class="btn btn-ghost" onclick="switchTab('promo')">Invite Friends</button></div>
+      <button class="btn btn-red mt-3" id="profileLoginBtn" style="width:100%;" onclick="openAuthModal('login')">Login / Join</button><button class="btn btn-ghost mt-3" id="logoutBtn" style="width:100%;display:none;" onclick="logoutUser()">Log Out</button>
+    </div>
+
     </div>
   </div>
 
   <div class="bottom-nav">
-    <button class="nav-btn active" data-tab="wingo" onclick="switchTab('wingo')"><span>🎯</span>Parity</button>
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span>🏠</span>Home</button>
+    <button class="nav-btn" data-tab="wingo" onclick="switchTab('wingo')"><span>🎯</span>Parity</button>
     <button class="nav-btn" data-tab="casino" onclick="switchTab('casino')"><span>🎰</span>Casino</button>
     <button class="nav-btn" data-tab="cards" onclick="switchTab('cards')"><span>🃏</span>Cards</button>
-    <button class="nav-btn" data-tab="promo" onclick="switchTab('promo')"><span>🎁</span>Invite</button>
     <button class="nav-btn" data-tab="wallet" onclick="switchTab('wallet')"><span>💳</span>Wallet</button>
+    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')"><span>👤</span>Profile</button>
   </div>
 
   <div class="modal-backdrop" id="authModal">
@@ -486,11 +523,13 @@
     }
     function switchTab(tab) {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      ["wingo", "casino", "cards", "promo", "wallet"].forEach(t => {
-        document.getElementById("tab-" + t).style.display = t === tab ? "block" : "none";
+      ["home", "wingo", "casino", "cards", "promo", "wallet", "profile"].forEach(t => {
+        const panel = document.getElementById("tab-" + t);
+        if (panel) panel.style.display = t === tab ? "block" : "none";
       });
       if (tab === "wallet") loadWallet();
       if (tab === "promo") loadPromo();
+      if (tab === "profile") loadProfile();
     }
     function setWingoMode(mode) {
       wingoMode = mode;
@@ -512,15 +551,24 @@
       }).join("");
     }
     function renderAuthUI() {
-      if (token && user) {
-        document.getElementById("authActions").style.display = "none";
-        document.getElementById("walletActions").style.display = "flex";
-        document.getElementById("userLabel").innerHTML = `${user.name} (${user.phone}) • <a href="admin.html" class="admin-link">Admin</a>`;
-        document.getElementById("walletBal").textContent = `₹${Number(user.wallet_balance || 0).toFixed(2)}`;
-      } else {
-        document.getElementById("authActions").style.display = "flex";
-        document.getElementById("walletActions").style.display = "none";
-      }
+      const loggedIn = !!(token && user);
+      document.getElementById("authActions").style.display = loggedIn ? "none" : "flex";
+      document.getElementById("walletActions").style.display = loggedIn ? "flex" : "none";
+      const name = loggedIn ? (user.name || "FieWin Member") : "Guest";
+      const phone = loggedIn ? (user.phone || "") : "Login to see your account details";
+      const balance = loggedIn ? Number(user.wallet_balance || 0).toFixed(2) : "0.00";
+      document.getElementById("homeBalance").textContent = "₹" + balance;
+      document.getElementById("homeUserName").textContent = name;
+      document.getElementById("homeUserPhone").textContent = phone;
+      document.getElementById("profileAvatar").textContent = loggedIn ? name.trim().charAt(0).toUpperCase() : "G";
+      document.getElementById("profileName").textContent = loggedIn ? name : "Guest User";
+      document.getElementById("profilePhone").textContent = loggedIn ? phone : "Not logged in";
+      document.getElementById("profileFullName").textContent = loggedIn ? name : "—";
+      document.getElementById("profileMobile").textContent = loggedIn ? phone : "—";
+      document.getElementById("profileBalance").textContent = "₹" + balance;
+      document.getElementById("profileLoginBtn").style.display = loggedIn ? "none" : "block";
+      document.getElementById("logoutBtn").style.display = loggedIn ? "block" : "none";
+      if (loggedIn) document.getElementById("walletBal").textContent = "₹" + balance;
     }
     async function api(path, opts = {}) {
       const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
@@ -611,6 +659,27 @@
         toast(`Payout ${res.payout_id} (${res.status}) submitted!`);
         loadWallet();
       } catch (e) { toast(e.message); }
+    }
+    async function loadProfile() {
+      if (!token || !user) return;
+      renderAuthUI();
+      try {
+        const d = await api("/api/promo/status");
+        document.getElementById("profileInvite").textContent = d.invite_code || "--";
+        document.getElementById("profileTeam").textContent = String(d.team_count ?? 0);
+        document.getElementById("profileCommission").textContent = "₹" + Number(d.commission_balance || 0).toFixed(2);
+      } catch (e) {
+        document.getElementById("profileInvite").textContent = user.invite_code || "--";
+      }
+    }
+    function logoutUser() {
+      if (!confirm("Log out from FieWin?")) return;
+      token = ""; user = null;
+      localStorage.removeItem("fiewin_token");
+      localStorage.removeItem("fiewin_user");
+      renderAuthUI();
+      switchTab("home");
+      toast("Logged out");
     }
     async function loadPromo() {
       if (!token) return;
@@ -789,9 +858,10 @@
     }, 500);
     (async function init() {
       renderAuthUI();
-      try { const cfg = await fetch(`${API_BASE}/api/config`).then(r => r.json()); config = { ...config, ...cfg }; } catch (e) {}
+      switchTab("home");
+      try { const cfg = await fetch(API_BASE + "/api/config").then(r => r.json()); config = { ...config, ...cfg }; } catch (e) {}
       loadWingoState();
-      if (token) loadWallet();
+      if (token) { loadWallet(); loadProfile(); }
     })();
   </script>
 </body>
