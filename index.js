@@ -1161,6 +1161,7 @@ export default {
             `SELECT id, phone, name, invite_code, wallet_balance, commission_balance, wager_required, created_at
              FROM users ORDER BY created_at DESC LIMIT 50`
           ).all();
+          const totalUsers = await env.DB.prepare(`SELECT COUNT(*) AS total FROM users`).first();
 
           let gatewayBalance = null;
           if (getRupayexToken(env)) {
@@ -1180,6 +1181,7 @@ export default {
             pendingDeposits: pendingDep.results || [],
             pendingWithdrawals: pendingWd.results || [],
             users: usersRes.results || [],
+            totalUsers: Number(totalUsers?.total || 0),
           });
         }
 
