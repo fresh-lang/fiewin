@@ -1081,11 +1081,11 @@ export default {
 
         if (path === "/api/admin/users" && request.method === "GET") {
           const q = String(url.searchParams.get("q") || "").trim().slice(0, 80);
-          const like = `%${q.replace(/[%_\\]/g, "\\        if (path === "/api/admin/dashboard" && request.method === "GET") {")}%`;
+          const like = "%" + q + "%";
           const users = await env.DB.prepare(
             `SELECT id, phone, name, invite_code, wallet_balance, commission_balance, wager_required, created_at
              FROM users
-             WHERE (? = '' OR phone LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\' OR invite_code LIKE ? ESCAPE '\\')
+             WHERE (? = '' OR phone LIKE ? OR name LIKE ? OR invite_code LIKE ?)
              ORDER BY created_at DESC LIMIT 100`
           ).bind(q, like, like, like).all();
           return jsonRes({ users: users.results || [] });
