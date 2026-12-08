@@ -19,7 +19,7 @@ h1{font-size:31px;line-height:1.08;margin:5px 0 10px;font-weight:950}h1 em{font-
 <header class="top"><div class="brand">FIE<span>WIN</span></div><div class="tag">OFFICIAL APP</div></header>
 <section class="hero"><div class="logo">FW</div><h1>PLAY BIG.<br><em>WIN SMART.</em></h1><p class="sub">Welcome to FieWin. Get the app experience with a fast, mobile-friendly design.</p>
 <div class="stats"><div class="stat"><b>⚡ FAST</b><small>Quick access</small></div><div class="stat"><b>📱 EASY</b><small>Mobile ready</small></div><div class="stat"><b>🔒 SECURE</b><small>Account access</small></div></div>
-<a class="download" id="download" href="#" onclick="downloadApp(event)">⬇ DOWNLOAD FIEWIN APK</a>
+<a class="download" id="download" href="#" aria-disabled="true">⏳ CHECKING LATEST APK…</a><p id="apkVersion" style="font-size:11px;color:#b6c6d9;margin:10px 0 0">Checking latest official release…</p>
 <a class="play" id="play" href="/">Open FieWin in browser →</a>
 </section>
 <section class="section"><h2>📲 How to install</h2><div class="steps"><div class="step"><span class="num">1</span><span>Tap the Download button when the official APK is available.</span></div><div class="step"><span class="num">2</span><span>Open the downloaded file and follow Android's install prompt.</span></div><div class="step"><span class="num">3</span><span>Open FieWin and register or log in. Your referral code will be carried over automatically.</span></div></div></section>
@@ -34,5 +34,5 @@ const target='/?ref='+encodeURIComponent(code);
 document.getElementById('play').href=target;
 function showToast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2600)}
 function copyCode(){if(!code){showToast('No referral code was included in this link.');return}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(()=>showToast('Referral code copied')).catch(()=>showToast('Code: '+code))}else showToast('Code: '+code)}
-function downloadApp(e){e.preventDefault();showToast('Official APK file is not uploaded yet. Use Open FieWin in browser for now.')}
+async function loadLatestApk(){const btn=document.getElementById('download'),info=document.getElementById('apkVersion');try{const res=await fetch('https://api.github.com/repos/fresh-lang/fiewin/releases/latest',{headers:{Accept:'application/vnd.github+json'}});if(!res.ok)throw new Error('Release lookup failed');const release=await res.json();const apk=(release.assets||[]).find(a=>a.name==='FieWin.apk');if(!apk)throw new Error('APK not found in latest release');btn.href=apk.browser_download_url;btn.removeAttribute('aria-disabled');btn.textContent='⬇ DOWNLOAD LATEST FIEWIN APK';info.textContent='Latest: '+(release.name||release.tag_name||'Official release')+' · '+(release.tag_name||'');}catch(err){btn.textContent='APK DOWNLOAD UNAVAILABLE';info.textContent='Latest APK could not be loaded. Please try again later.';showToast('Latest APK link could not be loaded.')}}loadLatestApk();
 </script></body></html>
