@@ -49,6 +49,13 @@ jobs:
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Validate signing credentials
+        if: steps.signing.outputs.signed == 'true'
+        shell: bash
+        run: |
+          keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          keytool -certreq -alias "$ANDROID_KEY_ALIAS" -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -file "$RUNNER_TEMP/fiewin-key-check.csr" >/dev/null
+          rm -f "$RUNNER_TEMP/fiewin-key-check.csr"
       - name: Build signed release APKs
         if: steps.signing.outputs.signed == 'true'
         working-directory: android
