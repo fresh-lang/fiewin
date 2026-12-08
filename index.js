@@ -1,4 +1,4 @@
-import { pbkdf2Sync } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 // FieWin Real Server-Side Game Engine + Rupayex Gateway Integration (Cloudflare Workers + D1)
 
@@ -46,9 +46,23 @@ function hexToBytes(hex) {
   if (!/^(?:[0-9a-f]{2})+$/i.test(hex)) throw new Error("Invalid password hash");
   return new Uint8Array(hex.match(/.{2}/g).map(x => parseInt(x, 16)));
 }
+function pbkdf2Sha256(password, salt, iterations) {
+  // PBKDF2-HMAC-SHA256 using HMAC directly, avoiding the Workers PBKDF2 100k cap.
+  const key = new TextEncoder().encode(password);
+  const block = new Uint8Array(salt.length + 4);
+  block.set(salt);
+  block[block.length - 1] = 1;
+  const hmac = (data) => createHmac("sha256", key).update(data).digest();
+  let u = hmac(block);
+  const out = new Uint8Array(u);
+  for (let i = 1; i < iterations; i++) {
+    u = hmac(u);
+    for (let j = 0; j < out.length; j++) out[j] ^= u[j];
+  }
+  return out;
+}
 async function pbkdf2PasswordHash(password, saltHex = randomHex(16), iterations = 100000) {
-  // OpenSSL-backed Node crypto supports legacy hashes above WebCrypto's 100,000 limit.
-  const bits = pbkdf2Sync(password, hexToBytes(saltHex), iterations, 32, "sha256");
+  const bits = pbkdf2Sha256(password, hexToBytes(saltHex), iterations);
   return "pbkdf2$" + iterations + "$" + saltHex + "$" + bytesToHex(bits);
 }
 async function verifyPassword(password, storedHash) {
