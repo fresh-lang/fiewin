@@ -75,8 +75,8 @@ jobs:
         if: steps.signing.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v2
-          name: FieWin Android 1.0.1
+          tag_name: android-v${{ github.run_number }}
+          name: FieWin Android build ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           files: |
