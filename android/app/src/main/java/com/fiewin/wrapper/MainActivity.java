@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
@@ -46,8 +47,11 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> request.deny());
             }
         });
-        if (savedInstanceState == null) webView.loadUrl(BuildConfig.APP_URL);
-        else webView.restoreState(savedInstanceState);
+        // Always fetch the current website version. Restoring WebView state can reopen
+        // an older cached page and hide updates that are already live on the website.
+        webView.clearCache(true);
+        webView.clearHistory();
+        webView.loadUrl(BuildConfig.APP_URL + (BuildConfig.APP_URL.contains("?") ? "&" : "?") + "app_refresh=" + System.currentTimeMillis());
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
