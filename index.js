@@ -1351,14 +1351,20 @@ export default {
         const selections = Array.isArray(body.bets) && body.bets.length
           ? body.bets
           : [{ bet_type: body.bet_type, bet_value: body.bet_value }];
-        if (selections.length > 3) return jsonRes({ error: "Maximum 3 selections per round" }, 400);
+        if (selections.length > 12) return jsonRes({ error: "Maximum 12 selections per round" }, 400);
         const seenTypes = new Set();
+        const seenNumbers = new Set();
         const bets = [];
         for (const item of selections) {
           const betType = String(item.bet_type || "").toUpperCase();
           const betValue = String(item.bet_value || "").toUpperCase();
-          if (seenTypes.has(betType)) return jsonRes({ error: "Only one selection per category is allowed" }, 400);
-          seenTypes.add(betType);
+          if (betType === "NUMBER") {
+            if (seenNumbers.has(betValue)) return jsonRes({ error: "Number already selected" }, 400);
+            seenNumbers.add(betValue);
+          } else {
+            if (seenTypes.has(betType)) return jsonRes({ error: "Only one selection per colour/size category is allowed" }, 400);
+            seenTypes.add(betType);
+          }
           const valid = (betType === "COLOUR" && ["GREEN", "RED", "VIOLET"].includes(betValue)) ||
             (betType === "SIZE" && ["BIG", "SMALL"].includes(betValue)) ||
             (betType === "NUMBER" && ["0","1","2","3","4","5","6","7","8","9"].includes(betValue));
