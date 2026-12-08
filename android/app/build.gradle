@@ -40,19 +40,16 @@ android {
             applicationId "com.fiewin.app"
             resValue "string", "app_name", "FieWin"
             buildConfigField "String", "APP_URL", '"https://fiewin.fiewin-app.workers.dev/"'
-            buildConfigField "String", "UPDATE_ASSET", '"FieWin.apk"'
         }
         admin {
             dimension "edition"
             applicationId "com.fiewin.admin"
             resValue "string", "app_name", "Admin Panel"
             buildConfigField "String", "APP_URL", '"https://fiewin.fiewin-app.workers.dev/admin.html"'
-            buildConfigField "String", "UPDATE_ASSET", '"Admin.Panel.apk"'
         }
     }
     buildFeatures { buildConfig true }
 }
 
 dependencies {
-    implementation 'androidx.core:core:1.15.0'
 }
