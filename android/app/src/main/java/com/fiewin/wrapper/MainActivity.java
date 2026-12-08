@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private ProgressDialog updateProgress;
     private File pendingUpdateFile;
     private boolean updateCheckRunning = false;
+    private boolean waitingForInstallPermission = false;
+    private boolean installLaunched = false;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -231,7 +233,7 @@ public class MainActivity extends Activity {
     }
 
     private void installDownloadedUpdate() {
-        if (pendingUpdateFile == null || !pendingUpdateFile.exists() || isFinishing()) return;
+        if (pendingUpdateFile == null || !pendingUpdateFile.exists() || isFinishing() || installLaunched) return;
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(this)
                 .setTitle("Allow app update")
@@ -240,6 +242,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Open settings", (dialog, which) -> {
                     Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + getPackageName()));
+                    waitingForInstallPermission = true;
                     startActivity(settings);
                 })
                 .show();
@@ -251,6 +254,7 @@ public class MainActivity extends Activity {
             Intent install = new Intent(Intent.ACTION_VIEW);
             install.setDataAndType(apkUri, "application/vnd.android.package-archive");
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            installLaunched = true;
             startActivity(install);
         } catch (Exception error) {
             Toast.makeText(this, "Could not open Android installer.", Toast.LENGTH_LONG).show();
@@ -264,9 +268,13 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (pendingUpdateFile != null && pendingUpdateFile.exists()
-                && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) {
-            mainHandler.postDelayed(this::installDownloadedUpdate, 300);
+        if (waitingForInstallPermission) {
+            waitingForInstallPermission = false;
+            if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
+                mainHandler.postDelayed(this::installDownloadedUpdate, 300);
+            } else {
+                Toast.makeText(this, "Install permission was not enabled.", Toast.LENGTH_LONG).show();
+            }
         }
     }
 
