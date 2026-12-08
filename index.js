@@ -44,7 +44,7 @@ function hexToBytes(hex) {
   if (!/^(?:[0-9a-f]{2})+$/i.test(hex)) throw new Error("Invalid password hash");
   return new Uint8Array(hex.match(/.{2}/g).map(x => parseInt(x, 16)));
 }
-async function pbkdf2PasswordHash(password, saltHex = randomHex(16), iterations = 210000) {
+async function pbkdf2PasswordHash(password, saltHex = randomHex(16), iterations = 100000) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
     { name: "PBKDF2", salt: hexToBytes(saltHex), iterations, hash: "SHA-256" }, key, 256
