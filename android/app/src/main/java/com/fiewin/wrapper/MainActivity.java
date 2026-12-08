@@ -175,9 +175,28 @@ public class MainActivity extends Activity {
             return true;
         }
         String host = uri.getHost();
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        // The referral/download page must open in the user's external browser,
+        // even though it shares the FieWin app's host.
+        if (host != null && host.equalsIgnoreCase(appHost)
+                && (path.equals("/share") || path.startsWith("/share/"))) {
+            openChromeOrExternal(rawUrl);
+            return true;
+        }
         if (host != null && host.equalsIgnoreCase(appHost)) return false;
         openExternal(rawUrl);
         return true;
+    }
+
+    private void openChromeOrExternal(String rawUrl) {
+        Uri uri = Uri.parse(rawUrl);
+        try {
+            Intent chrome = new Intent(Intent.ACTION_VIEW, uri);
+            chrome.setPackage("com.android.chrome");
+            startActivity(chrome);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            openExternal(rawUrl);
+        }
     }
 
     private void openExternal(String rawUrl) {
