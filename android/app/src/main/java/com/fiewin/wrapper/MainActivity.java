@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private class NativeNotifications {
+    public class NativeNotifications {
         @JavascriptInterface public String permission() {
             if (hasNotificationPermission()) return "granted";
             return "default";
@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
                 Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(MainActivity.this, NOTIFICATION_CHANNEL)
                     : new Notification.Builder(MainActivity.this);
-                builder.setSmallIcon(com.fiewin.app.R.mipmap.ic_launcher)
+                builder.setSmallIcon(R.mipmap.ic_launcher)
                     .setContentTitle(title == null || title.isEmpty() ? "FieWin" : title)
                     .setContentText(body == null ? "" : body)
                     .setAutoCancel(true)
