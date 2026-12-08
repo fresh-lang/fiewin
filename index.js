@@ -1348,46 +1348,62 @@ export default {
         const body = await request.json();
         const mode = body.mode === "3M" ? "3M" : "1M";
         const state = await ensureAndSettleWingo(env, mode);
-        const amount = roundMoney(body.amount || 0);
-        const betType = String(body.bet_type || "").toUpperCase();
-        const betValue = String(body.bet_value || "").toUpperCase();
-
-        if (!Number.isFinite(amount) || amount < 10) {
-          return jsonRes({ error: "Minimum bet ₹10 hai" }, 400);
+        const selections = Array.isArray(body.bets) && body.bets.length
+          ? body.bets
+          : [{ bet_type: body.bet_type, bet_value: body.bet_value }];
+        if (selections.length > 3) return jsonRes({ error: "Maximum 3 selections per round" }, 400);
+        const seenTypes = new Set();
+        const bets = [];
+        for (const item of selections) {
+          const betType = String(item.bet_type || "").toUpperCase();
+          const betValue = String(item.bet_value || "").toUpperCase();
+          if (seenTypes.has(betType)) return jsonRes({ error: "Only one selection per category is allowed" }, 400);
+          seenTypes.add(betType);
+          const valid = (betType === "COLOUR" && ["GREEN", "RED", "VIOLET"].includes(betValue)) ||
+            (betType === "SIZE" && ["BIG", "SMALL"].includes(betValue)) ||
+            (betType === "NUMBER" && ["0","1","2","3","4","5","6","7","8","9"].includes(betValue));
+          if (!valid) return jsonRes({ error: "Invalid bet selection" }, 400);
+          const amount = roundMoney(item.amount || body.amount || 0);
+          if (!Number.isFinite(amount) || amount < 10 || amount > 100000) {
+            return jsonRes({ error: "Each selection must be between ₹10 and ₹100000" }, 400);
+          }
+          bets.push({ betType, betValue, amount });
         }
-        if (state.activeRound.remaining_seconds <= 5) {
+        const totalAmount = roundMoney(bets.reduce((sum, bet) => sum + bet.amount, 0));
+        if (totalAmount > 100000) return jsonRes({ error: "Total bet cannot exceed ₹100000" }, 400);
+        if (!state.activeRound || state.activeRound.remaining_seconds <= 5) {
           return jsonRes({ error: "Last 5s betting locked! Agle round mein lagayein." }, 400);
         }
-        if (betType === "COLOUR" && !["GREEN", "RED", "VIOLET"].includes(betValue)) {
-          return jsonRes({ error: "Invalid colour" }, 400);
-        }
-        if (betType === "SIZE" && !["BIG", "SMALL"].includes(betValue)) {
-          return jsonRes({ error: "Invalid size (BIG/SMALL)" }, 400);
-        }
-        if (betType === "NUMBER" && !["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(betValue)) {
-          return jsonRes({ error: "Invalid number" }, 400);
-        }
-
-        const debited = await debitWalletAtomic(env, user.id, amount);
-        if (!debited) {
-          return jsonRes({ error: "Wallet balance kam hai. Pehle Deposit karein." }, 400);
-        }
-
         const now = Date.now();
-        const betId = uid("bet");
-        await env.DB.prepare(
-          `INSERT INTO wingo_bets (id, round_id, mode, period_id, user_id, bet_type, bet_value, amount, status, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)`
-        ).bind(betId, state.activeRound.id, mode, state.activeRound.period_id, user.id, betType, betValue, amount, now).run();
-
-        await env.DB.prepare(
-          `INSERT INTO transactions (id, user_id, type, game, amount, balance_after, meta, created_at)
-           VALUES (?, ?, 'BET', ?, ?, ?, ?, ?)`
-        ).bind(betId, user.id, `WINGO_${mode}`, -amount, debited.balance, `${mode} #${state.activeRound.period_id}: ${betValue}`, now).run();
-
-        await creditBetCommission(env, user, amount);
-
-        return jsonRes({ ok: true, bet_id: betId, balance: debited.balance, wager_required: debited.wager_required });
+        const batch = [
+          env.DB.prepare(`UPDATE users
+            SET wallet_balance = ROUND(wallet_balance - ?, 2),
+                wager_required = MAX(0, ROUND(wager_required - ?, 2))
+            WHERE id = ? AND wallet_balance >= ?`).bind(totalAmount, totalAmount, user.id, totalAmount)
+        ];
+        const betIds = bets.map(() => uid("bet"));
+        bets.forEach((bet, index) => {
+          batch.push(env.DB.prepare(`INSERT INTO wingo_bets
+            (id, round_id, mode, period_id, user_id, bet_type, bet_value, amount, status, created_at)
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ? WHERE changes() = 1`)
+            .bind(betIds[index], state.activeRound.id, mode, state.activeRound.period_id, user.id, bet.betType, bet.betValue, bet.amount, now));
+        });
+        batch.push(env.DB.prepare(`INSERT INTO transactions
+          (id, user_id, type, game, amount, balance_after, meta, created_at)
+          SELECT ?, id, 'BET', ?, ?, wallet_balance, ?, ? FROM users
+          WHERE id = ? AND changes() = 1`)
+          .bind(uid("tx"), `WINGO_${mode}`, -totalAmount,
+            `${mode} #${state.activeRound.period_id}: ${bets.map(b => b.betValue).join(" + ")}`, now, user.id));
+        const results = await env.DB.batch(batch);
+        if (!results?.[0]?.meta || results[0].meta.changes < 1) {
+          return jsonRes({ error: "Wallet balance kam hai. Total bet ₹" + totalAmount + " chahiye." }, 400);
+        }
+        if (results.slice(1).some(result => !result?.meta || result.meta.changes < 1)) {
+          throw new Error("Multi-bet could not be recorded completely");
+        }
+        await creditBetCommission(env, user, totalAmount);
+        const updatedUser = await env.DB.prepare(`SELECT wallet_balance FROM users WHERE id = ?`).bind(user.id).first();
+        return jsonRes({ ok: true, bet_ids: betIds, bets, total_amount: totalAmount, balance: roundMoney(updatedUser?.wallet_balance) });
       }
 
       if (path === "/api/game/play" && request.method === "POST") {
