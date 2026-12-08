@@ -1,5 +1,9 @@
 plugins { id 'com.android.application' }
 
+def ciBuildNumber = System.getenv("GITHUB_RUN_NUMBER")
+def appVersionCode = ciBuildNumber != null ? ciBuildNumber.toInteger() : 2
+def appVersionName = ciBuildNumber != null ? "1.0." + ciBuildNumber : "1.0.1"
+
 android {
     namespace 'com.fiewin.wrapper'
     compileSdk 35
@@ -7,8 +11,8 @@ android {
     defaultConfig {
         minSdk 23
         targetSdk 35
-        versionCode 2
-        versionName "1.0.1"
+        versionCode appVersionCode
+        versionName appVersionName
     }
 
     signingConfigs {
