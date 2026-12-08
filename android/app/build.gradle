@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.fiewin.wrapper'
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        player {
+            dimension "edition"
+            applicationId "com.fiewin.app"
+            resValue "string", "app_name", "FieWin"
+            buildConfigField "String", "APP_URL", '"https://fiewin.fiewin-app.workers.dev/"'
+        }
+        admin {
+            dimension "edition"
+            applicationId "com.fiewin.admin"
+            resValue "string", "app_name", "Admin Panel"
+            buildConfigField "String", "APP_URL", '"https://fiewin.fiewin-app.workers.dev/admin.html"'
+        }
+    }
+    buildFeatures { buildConfig true }
+}
