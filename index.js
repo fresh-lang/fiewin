@@ -1,3 +1,5 @@
+import { pbkdf2Sync } from "node:crypto";
+
 // FieWin Real Server-Side Game Engine + Rupayex Gateway Integration (Cloudflare Workers + D1)
 
 // Player/admin HTML is embedded so a Worker deployment can keep the existing static asset bucket intact.
@@ -45,10 +47,8 @@ function hexToBytes(hex) {
   return new Uint8Array(hex.match(/.{2}/g).map(x => parseInt(x, 16)));
 }
 async function pbkdf2PasswordHash(password, saltHex = randomHex(16), iterations = 100000) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: hexToBytes(saltHex), iterations, hash: "SHA-256" }, key, 256
-  );
+  // OpenSSL-backed Node crypto supports legacy hashes above WebCrypto's 100,000 limit.
+  const bits = pbkdf2Sync(password, hexToBytes(saltHex), iterations, 32, "sha256");
   return "pbkdf2$" + iterations + "$" + saltHex + "$" + bytesToHex(bits);
 }
 async function verifyPassword(password, storedHash) {
